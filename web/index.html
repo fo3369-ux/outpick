@@ -157,19 +157,19 @@
 
   .list { display: grid; grid-template-columns: 1fr; column-gap: 28px; }
   .row {
-    display: grid; grid-template-columns: 34px 136px 1fr; gap: 10px; align-items: start;
+    display: grid; grid-template-columns: 26px 164px 1fr; gap: 8px; align-items: start;
     padding: 12px 0; border-bottom: 1px solid var(--line);
   }
   .row.seen .thumb img { opacity: .45; }
   .row.seen .title { color: var(--muted); font-weight: 500; }
-  .rank { display: flex; flex-direction: column; align-items: center; gap: 2px; padding-top: 1px; }
-  .rank b { font-size: 21px; font-weight: 800; color: var(--exit); line-height: 1.1; font-variant-numeric: tabular-nums; letter-spacing: -0.03em; }
-  .rank b.small { font-size: 16px; }
+  .rank { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding-top: 2px; }
+  .rank b { font-size: 17px; font-weight: 800; color: var(--exit); line-height: 1.1; font-variant-numeric: tabular-nums; letter-spacing: -0.03em; }
+  .rank b.small { font-size: 13px; }
   .chg { font-size: 11px; font-weight: 700; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; }
   .chg.up { color: var(--exit-deep); }
   .chg.down { color: var(--down); }
   .chg.same { color: var(--muted); font-weight: 500; }
-  .chg.new { color: #fff; background: var(--exit); border-radius: 4px; padding: 2px 4px; font-size: 10px; letter-spacing: .02em; }
+  .chg.new { color: #fff; background: var(--exit); border-radius: 3px; padding: 2px 3px; font-size: 9px; letter-spacing: 0; }
   .thumb { position: relative; display: block; aspect-ratio: 16 / 9; border-radius: 8px; overflow: hidden; background: var(--thumb); }
   .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .dur { position: absolute; right: 5px; bottom: 5px; background: rgba(10, 20, 15, .82); color: #fff; font-size: 11px; padding: 1px 5px; border-radius: 4px; font-variant-numeric: tabular-nums; }
@@ -190,7 +190,7 @@
   .act[aria-pressed="true"] svg { fill: currentColor; }
 
   /* 채널 */
-  .crow { grid-template-columns: 34px 52px 1fr auto; align-items: center; }
+  .crow { grid-template-columns: 26px 52px 1fr auto; align-items: center; }
   .avatar { width: 52px; height: 52px; border-radius: 50%; object-fit: cover; background: var(--thumb); display: block; }
   .score { text-align: right; }
   .score b { display: block; color: var(--exit-deep); font-size: 15px; }
@@ -222,12 +222,12 @@
     .cats { margin-left: 0; margin-right: 0; padding-left: 0; padding-right: 0; scroll-padding-inline: 0; }
     .opts { max-width: 520px; }
     .list { grid-template-columns: 1fr 1fr; }
-    .row { grid-template-columns: 38px 176px 1fr; }
-    .crow { grid-template-columns: 38px 52px 1fr auto; }
+    .row { grid-template-columns: 30px 196px 1fr; gap: 10px; }
+    .crow { grid-template-columns: 30px 52px 1fr auto; gap: 10px; }
   }
   @media (max-width: 370px) {
     .tab { padding: 6px 8px; }
-    .row { grid-template-columns: 30px 112px 1fr; }
+    .row { grid-template-columns: 22px 140px 1fr; }
   }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
 </style>
@@ -741,7 +741,18 @@
 
   // ---- 앱 설치 (PWA) ----
   if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
-    navigator.serviceWorker.register("sw.js").catch(() => {});
+    // 새 버전이 설치되면 화면을 한 번 자동으로 새로고침해요 (처음 설치할 때는 제외)
+    const hadController = !!navigator.serviceWorker.controller;
+    let reloaded = false;
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+      if (!hadController || reloaded) return;
+      reloaded = true;
+      location.reload();
+    });
+    navigator.serviceWorker.register("sw.js").then((reg) => {
+      // 앱을 다시 볼 때마다 새 버전이 있는지 확인해요
+      document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") reg.update().catch(() => {}); });
+    }).catch(() => {});
   }
   const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
   function showInstall(html, onGo) {

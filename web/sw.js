@@ -1,10 +1,15 @@
 // OutPick 서비스 워커: 앱 화면은 저장해 두고, 데이터는 항상 새로 받되 인터넷이 안 되면 마지막 데이터를 보여줘요.
-const SHELL = "outpick-shell-v5"; // 화면 파일을 고치면 이 숫자를 올려야 휴대폰에 새 화면이 바로 반영돼요
+const SHELL = "outpick-shell-v6"; // 화면 파일을 고치면 이 숫자를 올려야 휴대폰에 새 화면이 바로 반영돼요
 const DATA = "outpick-data-v1";
 const SHELL_FILES = ["./", "index.html", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png"];
 
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(SHELL).then((c) => c.addAll(SHELL_FILES)).then(() => self.skipWaiting()));
+  // cache: "reload" → 브라우저에 남아 있는 옛 파일이 아니라 서버의 새 파일을 받아서 저장해요
+  e.waitUntil(
+    caches.open(SHELL)
+      .then((c) => c.addAll(SHELL_FILES.map((u) => new Request(u, { cache: "reload" }))))
+      .then(() => self.skipWaiting())
+  );
 });
 
 self.addEventListener("activate", (e) => {
