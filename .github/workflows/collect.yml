@@ -1,7 +1,8 @@
 # 아웃픽(OutPick) 매일 자동 수집 + 화면 올리기
 #  - 매일 한국 시간 저녁 6시 17분쯤 GitHub 서버에서 collect.py를 실행해요. (컴퓨터가 꺼져 있어도 됨)
 #  - 쌓인 데이터(pool.json)와 화면용 데이터(web/data)는 'data' 브랜치에 보관해요.
-#  - 화면 파일(web 폴더)만 고쳐서 올리면, 수집 없이 마지막 데이터로 화면만 다시 올려요. (할당량 안 씀)
+#  - 화면 파일(web 폴더)이나 collect.py만 고쳐서 올리면, 수집 없이 쌓인 데이터에 지금 규칙을 다시 적용해서
+#    화면만 다시 올려요. (유튜브 API를 쓰지 않아서 할당량 안 씀)
 #  - Actions 탭에서 'Run workflow' 버튼으로 수집을 바로 실행할 수도 있어요.
 name: 매일 수집
 
@@ -13,6 +14,7 @@ on:
     branches: [main]
     paths:
       - "web/**"
+      - "collect.py"
 
 permissions:
   contents: write
@@ -63,6 +65,12 @@ jobs:
           OUTPICK_NO_CSV: "1"
           PYTHONUNBUFFERED: "1"
         run: python collect.py
+
+      - name: 지금 규칙으로 화면용 데이터 다시 만들기 (API 안 씀)
+        if: github.event_name == 'push' && steps.restore.outputs.has_data == 'true'
+        env:
+          OUTPICK_NO_CSV: "1"
+        run: python3 collect.py --reexport
 
       - name: 데이터 저장 (data 브랜치)
         if: github.event_name != 'push'

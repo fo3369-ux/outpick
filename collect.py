@@ -412,8 +412,30 @@ def refresh_channels(pool, key, only_missing=False):
 
 # ---------- 6. 현지 영상만 남기기 ----------
 
+HAN_CHARS = re.compile(r"[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\U00020000-\U0002fa1f]")
+KANA_CHARS = re.compile(r"[\u3040-\u30ff\u31f0-\u31ff\uff66-\uff9f]")
+HANGUL_CHARS = re.compile(r"[\uac00-\ud7a3\u1100-\u11ff\u3130-\u318f]")
+OTHER_WORDS = re.compile(r"[^\W\d_\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\u3040-\u30ff\u31f0-\u31ff"
+                         r"\uac00-\ud7a3\u1100-\u11ff\u3130-\u318f]+")
+
+
+def mostly_han(title):
+    """제목이 대부분 한자(중국어)면 True. 한자는 한 글자, 한글도 한 글자, 영어 등은 한 단어를 한 칸으로 세서
+    한자가 절반 이상이면 해당돼요. 가나가 섞인 일본어 제목과, 한자가 조금 섞인 한국어 제목은 해당되지 않아요."""
+    if KANA_CHARS.search(title or ""):
+        return False
+    han = len(HAN_CHARS.findall(title or ""))
+    if not han:
+        return False
+    units = han + len(HANGUL_CHARS.findall(title)) + len(OTHER_WORDS.findall(title))
+    return han / units >= 0.5
+
+
 def is_local(v, channel, group):
-    """채널 국가가 그 지역이거나, (채널 국가가 비어 있을 때) 영상 언어가 그 지역 언어면 현지 영상."""
+    """채널 국가가 그 지역이거나, (채널 국가가 비어 있을 때) 영상 언어가 그 지역 언어면 현지 영상.
+    단, 제목이 대부분 한자인 영상은 채널 국가와 상관없이 빼요. (중화권 채널이 국가만 미국 등으로 적어 둔 경우)"""
+    if mostly_han(v.get("title", "")):
+        return False
     rule = LOCAL_RULES[group]
     country = (channel or {}).get("country", "") or ""
     if country:
@@ -619,7 +641,24 @@ def print_report(pool):
 
 # ---------- 실행 ----------
 
+def reexport():
+    """API를 쓰지 않고, 쌓여 있는 데이터에 지금 규칙을 다시 적용해서 화면용 데이터만 새로 만들어요."""
+    global TODAY
+    pool = load_pool()
+    if not pool["videos"]:
+        sys.exit("쌓인 데이터가 없어요.")
+    last = pool["state"].get("lastRun")
+    now = parse_time(last) if last else datetime.now(timezone.utc)
+    TODAY = now.strftime("%Y-%m-%d")
+    prune_nonlocal(pool)
+    save_pool(pool)
+    export(pool, now)
+    print(f"다시 만들었어요: 영상 {len(pool['videos'])}개 (수집 시각 {last})")
+
+
 def main():
+    if "--reexport" in sys.argv:
+        return reexport()
     key = load_api_key()
     global TODAY
     now = datetime.now(timezone.utc)
