@@ -2,120 +2,219 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>OutPick · 알고리즘 밖의 인기 영상</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>OutPick · 내 알고리즘 밖의 인기 영상</title>
+<meta name="description" content="평소 피드에 안 뜨는 분야의 요즘 인기 유튜브 영상을 지역, 카테고리, 길이별로 골라 보세요.">
+<meta name="theme-color" content="#00a65a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="OutPick">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
   :root {
-    --bg: #f6f5f2; --card: #ffffff; --ink: #1c1b19; --muted: #6d6a64; --line: #e4e1da;
-    --accent: #ff5a36; --accent-soft: #ffe7e0; --good: #1f8a52; --good-soft: #e3f4ea; --radius: 14px;
+    --paper: #f7faf8;
+    --ink: #10211a;
+    --muted: #5e6e66;
+    --line: #dce5e0;
+    --exit: #00a65a;
+    --exit-deep: #00804a;
+    --exit-soft: #e2f4ea;
+    --note: #b4470f;
+    --thumb: #d7e0db;
   }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--ink);
-    font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif; }
-  header { position: sticky; top: 0; z-index: 5; background: rgba(246,245,242,.95);
-    backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); padding: 14px 20px 12px; }
-  .top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-  .logo { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
-  .logo span { color: var(--accent); }
-  .tagline { color: var(--muted); font-size: 13px; }
-  .tabs { margin-left: auto; display: flex; background: #ebe8e1; border-radius: 999px; padding: 3px; }
-  .tab { border: 0; background: transparent; padding: 6px 16px; border-radius: 999px; font-size: 14px;
-    font-weight: 600; color: var(--muted); cursor: pointer; font-family: inherit; }
-  .tab.on { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
-  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
-  .label { font-size: 12px; color: var(--muted); width: 56px; flex-shrink: 0; }
-  .chips { display: flex; gap: 6px; flex-wrap: wrap; flex: 1; }
-  .chip { border: 1px solid var(--line); background: var(--card); color: var(--ink); padding: 6px 12px;
-    border-radius: 999px; font-size: 13px; cursor: pointer; font-family: inherit; }
-  .chip:hover { border-color: #c9c4ba; }
-  .chip.on { background: var(--ink); color: #fff; border-color: var(--ink); }
-  select { border: 1px solid var(--line); background: var(--card); padding: 6px 10px; border-radius: 10px;
-    font-size: 13px; font-family: inherit; }
-  .stamp { color: var(--muted); font-size: 12px; margin-left: auto; }
-  main { padding: 18px 20px 40px; max-width: 1280px; margin: 0 auto; }
-  .count { color: var(--muted); font-size: 13px; margin-bottom: 12px; }
-  .count .note { color: #b8341a; margin-left: 6px; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
-  .card { background: var(--card); border-radius: var(--radius); overflow: hidden; border: 1px solid var(--line);
-    text-decoration: none; color: inherit; display: flex; flex-direction: column;
-    transition: transform .12s ease, box-shadow .12s ease; }
-  .card:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(0,0,0,.08); }
-  .thumb { position: relative; aspect-ratio: 16 / 9; background: #ddd; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font-family: "Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+    font-size: 15px; line-height: 1.5;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  button, select { font: inherit; color: inherit; }
+  a { color: inherit; text-decoration: none; }
+  :focus-visible { outline: 2px solid var(--exit); outline-offset: 2px; border-radius: 6px; }
+
+  /* ---------- 상단 ---------- */
+  header {
+    position: sticky; top: 0; z-index: 10;
+    background: color-mix(in srgb, var(--paper) 94%, transparent);
+    backdrop-filter: saturate(1.4) blur(10px);
+    -webkit-backdrop-filter: saturate(1.4) blur(10px);
+    border-bottom: 1px solid var(--line);
+    padding: calc(10px + env(safe-area-inset-top)) 16px 10px;
+  }
+  .wrap { max-width: 1120px; margin: 0 auto; }
+  .bar { display: flex; align-items: center; gap: 10px; }
+  .sign {
+    display: inline-flex; align-items: center; gap: 7px;
+    background: var(--exit); color: #fff; border-radius: 6px;
+    padding: 5px 10px 5px 8px; font-weight: 800; font-size: 17px; letter-spacing: -0.01em;
+  }
+  .sign svg { width: 18px; height: 18px; }
+  .tabs { margin-left: auto; display: flex; gap: 2px; background: #e8efeb; padding: 3px; border-radius: 9px; }
+  .tab {
+    border: 0; background: transparent; padding: 6px 14px; border-radius: 7px;
+    font-weight: 600; color: var(--muted); cursor: pointer;
+  }
+  .tab[aria-selected="true"] { background: #fff; color: var(--ink); box-shadow: 0 1px 2px rgba(16, 33, 26, .12); }
+
+  .regions { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 12px; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: #fff; }
+  .regions button { border: 0; background: transparent; padding: 8px 0; font-weight: 600; cursor: pointer; color: var(--muted); }
+  .regions button + button { border-left: 1px solid var(--line); }
+  .regions button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+
+  .cats {
+    display: flex; gap: 6px; overflow-x: auto; margin: 10px -16px 0; padding: 0 16px 2px;
+    scrollbar-width: none; scroll-snap-type: x proximity; scroll-padding-inline: 16px;
+  }
+  .cats::-webkit-scrollbar { display: none; }
+  .cat {
+    flex: none; border: 1px solid var(--line); background: #fff; border-radius: 999px;
+    padding: 5px 12px; cursor: pointer; white-space: nowrap; scroll-snap-align: start; font-size: 14px;
+  }
+  .cat[aria-pressed="true"] { background: var(--exit); border-color: var(--exit); color: #fff; font-weight: 600; }
+
+  .opts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 10px; }
+  .opts label { position: relative; }
+  .opts select {
+    width: 100%; appearance: none; -webkit-appearance: none; border: 1px solid var(--line); background: #fff;
+    border-radius: 8px; padding: 6px 26px 6px 10px; font-size: 14px; cursor: pointer;
+  }
+  .opts label::after {
+    content: ""; position: absolute; right: 10px; top: 50%; width: 6px; height: 6px; margin-top: -5px;
+    border-right: 1.5px solid var(--muted); border-bottom: 1.5px solid var(--muted); transform: rotate(45deg); pointer-events: none;
+  }
+
+  /* ---------- 목록 ---------- */
+  main { padding: 6px 16px 40px; }
+  main.wrap { max-width: 1152px; }
+  .summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 10px 0 4px; color: var(--muted); font-size: 13px; }
+  .summary strong { color: var(--ink); font-size: 15px; }
+  .summary .note { color: var(--note); }
+  .summary .stamp { margin-left: auto; }
+
+  .list { display: grid; grid-template-columns: 1fr; column-gap: 28px; }
+  .row {
+    display: grid; grid-template-columns: 30px 136px 1fr; gap: 10px; align-items: start;
+    padding: 12px 0; border-bottom: 1px solid var(--line);
+  }
+  .rank {
+    font-size: 22px; font-weight: 800; color: var(--exit); text-align: center; line-height: 1.1;
+    font-variant-numeric: tabular-nums; letter-spacing: -0.03em;
+  }
+  .rank.small { font-size: 17px; padding-top: 3px; }
+  .thumb { position: relative; display: block; aspect-ratio: 16 / 9; border-radius: 8px; overflow: hidden; background: var(--thumb); }
   .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .dur { position: absolute; right: 8px; bottom: 8px; background: rgba(0,0,0,.78); color: #fff;
-    font-size: 12px; padding: 2px 6px; border-radius: 6px; }
-  .rank { position: absolute; left: 8px; top: 8px; background: var(--accent); color: #fff; font-size: 12px;
-    font-weight: 700; padding: 2px 8px; border-radius: 999px; }
-  .body { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 6px; }
-  .title { font-size: 14px; font-weight: 600; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical; overflow: hidden; }
-  .sub { font-size: 12px; color: var(--muted); }
-  .meta { font-size: 12px; color: var(--muted); display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-  .up { background: var(--good-soft); color: var(--good); padding: 1px 6px; border-radius: 6px; font-size: 11px; font-weight: 600; }
-  .est { background: var(--accent-soft); color: #b8341a; padding: 1px 6px; border-radius: 6px; font-size: 11px; }
-  /* 채널 카드 */
-  .ch { padding: 14px; gap: 10px; }
-  .ch-head { display: flex; gap: 12px; align-items: center; }
-  .avatar { width: 52px; height: 52px; border-radius: 50%; background: #ddd; object-fit: cover; flex-shrink: 0; }
-  .ch-rank { font-size: 12px; font-weight: 700; color: var(--accent); }
-  .ch-name { font-size: 15px; font-weight: 700; line-height: 1.3; }
-  .ch-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; text-align: center;
-    background: var(--bg); border-radius: 10px; padding: 8px 4px; }
-  .ch-stats b { display: block; font-size: 14px; }
-  .ch-stats span { font-size: 11px; color: var(--muted); }
-  .ch-top { display: flex; gap: 8px; align-items: center; font-size: 12px; color: var(--muted); }
-  .ch-top img { width: 72px; aspect-ratio: 16/9; object-fit: cover; border-radius: 6px; background: #ddd; flex-shrink: 0; }
-  .ch-top div { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-  .more { display: block; margin: 20px auto 0; padding: 10px 24px; border-radius: 999px; border: 1px solid var(--line);
-    background: var(--card); font-family: inherit; font-size: 14px; cursor: pointer; }
-  .empty { text-align: center; color: var(--muted); padding: 60px 0; grid-column: 1 / -1; }
-  footer { text-align: center; color: var(--muted); font-size: 12px; padding: 20px; }
+  .dur { position: absolute; right: 5px; bottom: 5px; background: rgba(10, 20, 15, .82); color: #fff; font-size: 11px; padding: 1px 5px; border-radius: 4px; font-variant-numeric: tabular-nums; }
+  .text { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+  .title { font-weight: 600; line-height: 1.38; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: keep-all; overflow-wrap: anywhere; }
+  .sub { color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .meta { display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: 12.5px; color: var(--muted); }
+  .up { color: var(--exit-deep); font-weight: 700; }
+  .est { color: var(--muted); }
+  .tag { color: var(--muted); }
+
+  /* 채널 */
+  .crow { grid-template-columns: 30px 52px 1fr auto; align-items: center; }
+  .avatar { width: 52px; height: 52px; border-radius: 50%; object-fit: cover; background: var(--thumb); display: block; }
+  .score { text-align: right; }
+  .score b { display: block; color: var(--exit-deep); font-size: 15px; }
+  .score small { color: var(--muted); font-size: 11.5px; }
+
+  .sentinel { height: 1px; }
+  .empty { padding: 56px 8px; text-align: center; color: var(--muted); }
+  .empty strong { display: block; color: var(--ink); font-size: 16px; margin-bottom: 4px; }
+  .retry { margin-top: 14px; border: 0; background: var(--exit); color: #fff; font-weight: 600; padding: 9px 18px; border-radius: 8px; cursor: pointer; }
+
+  footer { color: var(--muted); font-size: 12px; text-align: center; padding: 8px 16px 28px; }
+
+  /* 설치 안내 */
+  .install {
+    position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 20;
+    max-width: 520px; margin: 0 auto; background: var(--ink); color: #fff; border-radius: 12px;
+    padding: 12px 12px 12px 16px; display: flex; align-items: center; gap: 10px; box-shadow: 0 8px 24px rgba(16, 33, 26, .25);
+  }
+  .install[hidden] { display: none; }
+  .install p { margin: 0; font-size: 14px; flex: 1; }
+  .install button { border: 0; border-radius: 8px; padding: 7px 12px; cursor: pointer; font-weight: 600; }
+  .install .go { background: var(--exit); color: #fff; }
+  .install .x { background: transparent; color: #b9c9c1; }
+
+  @media (min-width: 900px) {
+    header { padding-left: 24px; padding-right: 24px; }
+    main { padding-left: 24px; padding-right: 24px; }
+    main.wrap { max-width: 1168px; }
+    .cats { margin-left: 0; margin-right: 0; padding-left: 0; padding-right: 0; scroll-padding-inline: 0; }
+    .regions { margin-top: 12px; }
+    .opts { max-width: 520px; }
+    .list { grid-template-columns: 1fr 1fr; }
+    .row { grid-template-columns: 34px 176px 1fr; }
+    .crow { grid-template-columns: 34px 52px 1fr auto; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
 </style>
 </head>
 <body>
 <header>
-  <div class="top">
-    <div class="logo">Out<span>Pick</span></div>
-    <div class="tagline">내 알고리즘 밖의 인기 영상</div>
-    <div class="tabs">
-      <button class="tab on" data-tab="videos">영상</button>
-      <button class="tab" data-tab="channels">채널</button>
+  <div class="wrap">
+    <div class="bar">
+      <span class="sign" aria-label="OutPick">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M14 4H6v16h8"/><path d="M11 12h10"/><path d="M17 8l4 4-4 4"/>
+        </svg>OutPick
+      </span>
+      <div class="tabs" role="tablist" aria-label="보기">
+        <button class="tab" role="tab" data-tab="videos" aria-selected="true">영상</button>
+        <button class="tab" role="tab" data-tab="channels" aria-selected="false">채널</button>
+      </div>
     </div>
-  </div>
-  <div class="row"><div class="label">지역</div><div class="chips" id="groups"></div></div>
-  <div class="row"><div class="label">카테고리</div><div class="chips" id="cats"></div></div>
-  <div class="row"><div class="label">길이</div><div class="chips" id="lengths"></div></div>
-  <div class="row"><div class="label">기간</div><div class="chips" id="periods"></div></div>
-  <div class="row">
-    <div class="label">정렬</div>
-    <select id="sort"></select>
-    <div class="stamp" id="stamp"></div>
+    <div class="regions" id="regions" role="group" aria-label="지역"></div>
+    <div class="cats" id="cats" role="group" aria-label="카테고리"></div>
+    <div class="opts">
+      <label><select id="length" aria-label="영상 길이"></select></label>
+      <label><select id="period" aria-label="올린 기간">
+        <option value="7">최근 7일</option><option value="30">최근 30일</option>
+      </select></label>
+      <label><select id="sort" aria-label="정렬"></select></label>
+    </div>
   </div>
 </header>
 
-<main>
-  <div class="count" id="count"></div>
-  <div class="grid" id="grid"></div>
-  <button class="more" id="more" hidden>더 보기</button>
+<main class="wrap">
+  <div class="summary" id="summary"></div>
+  <div class="list" id="list"></div>
+  <div class="sentinel" id="sentinel"></div>
 </main>
-<footer>데이터 출처: YouTube Data API · 쇼츠(3분 이하)는 제외 · 누르면 유튜브에서 열려요 · 개발용 프로토타입</footer>
+<footer>YouTube 데이터를 사용해요. 영상을 누르면 YouTube에서 재생돼요.</footer>
+<div class="install" id="install" hidden></div>
 
-<script src="data.js"></script>
 <script>
-  const DATA = window.OUTPICK_DATA;
-  const PAGE = 120;
+(() => {
+  const PAGE = 40;
   const SORTS = {
-    videos: [["trend", "급상승"], ["views", "총 조회수"], ["recent", "최신순"]],
-    channels: [["trend", "급상승 합계"], ["views", "조회수 합계"], ["count", "인기 영상 수"]],
+    videos: [["trend", "급상승 순"], ["views", "조회수 순"], ["recent", "최신 순"]],
+    channels: [["trend", "급상승 순"], ["views", "조회수 순"], ["count", "인기 영상 많은 순"]],
   };
-  const state = { tab: "videos", group: null, cat: "all", length: "all", period: "7", sort: "trend", shown: PAGE };
-  const PERIODS = [["7", "최근 7일"], ["30", "최근 30일"]];
   const $ = (id) => document.getElementById(id);
 
-  function esc(t) {
-    return String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  }
-  function fmt(n) {
+  // ---- 저장해 두는 설정 (브라우저가 막으면 그냥 기억하지 않음) ----
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem("op." + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+    set(k, v) { try { localStorage.setItem("op." + k, JSON.stringify(v)); } catch {} },
+  };
+  const state = Object.assign(
+    { tab: "videos", group: null, cat: "all", length: "all", period: "7", sort: "trend" },
+    store.get("filters", {})
+  );
+  let IDX = null, list = [], shown = 0;
+
+  // ---- 작은 도구 ----
+  const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  function num(n) {
     if (n == null) return "비공개";
     if (n >= 1e8) return (n / 1e8).toFixed(1).replace(/\.0$/, "") + "억";
     if (n >= 1e6) return Math.round(n / 1e4).toLocaleString() + "만";
@@ -123,149 +222,211 @@
     if (n >= 1e3) return (n / 1e3).toFixed(1).replace(/\.0$/, "") + "천";
     return String(n);
   }
-  function fmtDur(s) {
-    const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60, p = (x) => String(x).padStart(2, "0");
-    return h ? `${h}:${p(m)}:${p(sec)}` : `${m}:${p(sec)}`;
+  function dur(s) {
+    const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60, p = (v) => String(v).padStart(2, "0");
+    return h ? `${h}:${p(m)}:${p(x)}` : `${m}:${p(x)}`;
   }
   function ago(d) {
-    const diff = (Date.now() - Date.parse(d)) / 864e5;
-    if (diff < 1) return "오늘";
-    if (diff < 30) return `${Math.floor(diff)}일 전`;
-    return `${Math.floor(diff / 30)}개월 전`;
+    const days = (Date.now() - Date.parse(d)) / 864e5;
+    if (days < 1) return "오늘";
+    if (days < 30) return `${Math.floor(days)}일 전`;
+    return `${Math.floor(days / 30)}개월 전`;
   }
-  function trendTag(v) {
-    return v.measured
-      ? `<span class="up">어제보다 +${fmt(v.trend)}</span>`
-      : `<span class="est">하루 평균 ${fmt(v.trend)}</span>`;
+  function loadScript(src) {
+    return new Promise((ok, fail) => {
+      const s = document.createElement("script");
+      s.src = src; s.onload = ok; s.onerror = fail;
+      document.head.appendChild(s);
+    });
   }
-  function chips(el, items, current, onPick) {
-    el.innerHTML = items.map(([v, label]) =>
-      `<button class="chip${v === current ? " on" : ""}" data-v="${esc(v)}">${esc(label)}</button>`).join("");
-    el.querySelectorAll(".chip").forEach((b) => (b.onclick = () => onPick(b.dataset.v)));
+  async function groupData(id) {
+    window.OUTPICK_GROUPS = window.OUTPICK_GROUPS || {};
+    if (!window.OUTPICK_GROUPS[id]) {
+      await loadScript(`data/${id}.js?v=${encodeURIComponent(IDX.collectedAtUtc)}`);
+    }
+    return window.OUTPICK_GROUPS[id];
   }
 
-  // 현재 필터에 맞는 영상
-  function filtered() {
-    const base = Date.parse(DATA.collectedAtUtc || DATA.collectedAt);
-    const since = base - Number(state.period) * 864e5;
-    return DATA.videos.filter((v) =>
+  // ---- 필터 ----
+  function filtered(data) {
+    const since = Date.parse(IDX.collectedAtUtc) - Number(state.period) * 864e5;
+    return data.videos.filter((v) =>
       Date.parse(v.published) >= since &&
-      v.group === state.group &&
       (state.cat === "all" || v.cat === state.cat) &&
       (state.length === "all" || v.bucket === state.length));
   }
-
-  function videoList() {
-    const s = {
+  function videosOf(data) {
+    const by = {
       trend: (a, b) => b.trend - a.trend,
       views: (a, b) => b.views - a.views,
       recent: (a, b) => b.published.localeCompare(a.published) || b.trend - a.trend,
-    }[state.sort];
-    return filtered().sort(s);
+    }[state.sort] || ((a, b) => b.trend - a.trend);
+    return filtered(data).sort(by);
   }
-
-  // 같은 조건의 영상을 채널별로 묶기
-  function channelList() {
+  function channelsOf(data) {
     const map = new Map();
-    for (const v of filtered()) {
+    for (const v of filtered(data)) {
       let c = map.get(v.channelId);
       if (!c) map.set(v.channelId, (c = { id: v.channelId, name: v.channel, trend: 0, views: 0, count: 0, top: v }));
       c.trend += v.trend; c.views += v.views; c.count += 1;
       if (v.trend > c.top.trend) c.top = v;
     }
-    const s = {
+    const by = {
       trend: (a, b) => b.trend - a.trend,
       views: (a, b) => b.views - a.views,
       count: (a, b) => b.count - a.count || b.trend - a.trend,
-    }[state.sort];
-    return [...map.values()].sort(s);
+    }[state.sort] || ((a, b) => b.trend - a.trend);
+    return [...map.values()].sort(by).map((c) => Object.assign(c, { info: data.channels[c.id] || {} }));
   }
 
-  function videoCard(v, i) {
-    return `
-      <a class="card" href="https://www.youtube.com/watch?v=${esc(v.id)}" target="_blank" rel="noopener">
-        <div class="thumb">
-          <img loading="lazy" src="https://i.ytimg.com/vi/${esc(v.id)}/mqdefault.jpg" alt="" onerror="this.style.visibility='hidden'">
-          <span class="rank">${i + 1}</span><span class="dur">${fmtDur(v.seconds)}</span>
-        </div>
-        <div class="body">
-          <div class="title">${esc(v.title)}</div>
-          <div class="sub">${esc(v.channel)}</div>
-          <div class="meta"><span>조회수 ${fmt(v.views)}</span><span>${ago(v.published)}</span>${trendTag(v)}</div>
-          ${state.cat === "all" ? `<div class="meta"><span>${esc(DATA.categories[v.cat] || "기타")}</span></div>` : ""}
-        </div>
-      </a>`;
+  // ---- 그리기 ----
+  function videoRow(v, i) {
+    const trend = v.measured
+      ? `<span class="up">어제보다 +${num(v.trend)}</span>`
+      : `<span class="est">하루 평균 ${num(v.trend)}</span>`;
+    const cat = state.cat === "all" ? `<span class="tag">${esc(IDX.categories[v.cat] || "기타")}</span>` : "";
+    return `<a class="row" href="https://www.youtube.com/watch?v=${esc(v.id)}" target="_blank" rel="noopener">
+      <span class="rank${i >= 99 ? " small" : ""}">${i + 1}</span>
+      <span class="thumb"><img loading="lazy" decoding="async" src="https://i.ytimg.com/vi/${esc(v.id)}/mqdefault.jpg" alt="" onerror="this.style.visibility='hidden'"><span class="dur">${dur(v.seconds)}</span></span>
+      <span class="text">
+        <span class="title">${esc(v.title)}</span>
+        <span class="sub">${esc(v.channel)}</span>
+        <span class="meta">${trend}<span>조회수 ${num(v.views)}</span><span>${ago(v.published)}</span>${cat}</span>
+      </span>
+    </a>`;
+  }
+  function channelRow(c, i) {
+    const avatar = c.info.thumb
+      ? `<img class="avatar" loading="lazy" src="${esc(c.info.thumb)}" alt="" onerror="this.style.visibility='hidden'">`
+      : `<span class="avatar"></span>`;
+    return `<a class="row crow" href="https://www.youtube.com/channel/${esc(c.id)}" target="_blank" rel="noopener">
+      <span class="rank${i >= 99 ? " small" : ""}">${i + 1}</span>
+      ${avatar}
+      <span class="text">
+        <span class="title">${esc(c.info.title || c.name)}</span>
+        <span class="sub">구독자 ${num(c.info.subs)}</span>
+        <span class="sub">인기 영상 ${c.count}개, 대표 영상: ${esc(c.top.title)}</span>
+      </span>
+      <span class="score"><b>+${num(c.trend)}</b><small>급상승 합계</small></span>
+    </a>`;
+  }
+  function more() {
+    if (shown >= list.length) return;
+    const row = state.tab === "videos" ? videoRow : channelRow;
+    const next = list.slice(shown, shown + PAGE);
+    $("list").insertAdjacentHTML("beforeend", next.map((x, j) => row(x, shown + j)).join(""));
+    shown += next.length;
   }
 
-  function channelCard(c, i) {
-    const info = DATA.channels[c.id] || {};
-    return `
-      <a class="card" href="https://www.youtube.com/channel/${esc(c.id)}" target="_blank" rel="noopener">
-        <div class="body ch">
-          <div class="ch-head">
-            ${info.thumb ? `<img class="avatar" loading="lazy" src="${esc(info.thumb)}" alt="" onerror="this.style.visibility='hidden'">` : `<div class="avatar"></div>`}
-            <div>
-              <div class="ch-rank">${i + 1}위</div>
-              <div class="ch-name">${esc(info.title || c.name)}</div>
-              <div class="sub">구독자 ${fmt(info.subs)}</div>
-            </div>
-          </div>
-          <div class="ch-stats">
-            <div><b>${c.count}</b><span>인기 영상</span></div>
-            <div><b>${fmt(c.views)}</b><span>조회수 합계</span></div>
-            <div><b>+${fmt(c.trend)}</b><span>급상승 합계</span></div>
-          </div>
-          <div class="ch-top">
-            <img loading="lazy" src="https://i.ytimg.com/vi/${esc(c.top.id)}/mqdefault.jpg" alt="" onerror="this.style.visibility='hidden'">
-            <div>대표 영상 · ${esc(c.top.title)}</div>
-          </div>
-        </div>
-      </a>`;
-  }
-
-  function render() {
-    document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("on", t.dataset.tab === state.tab));
-    chips($("groups"), DATA.groups.map((g) => [g, g]), state.group, (v) => { state.group = v; reset(); });
-    const catItems = [["all", "전체"], ...Object.entries(DATA.categories)];
-    chips($("cats"), catItems, state.cat, (v) => { state.cat = v; reset(); });
-    chips($("lengths"), [["all", "전체"], ...DATA.buckets.map((b) => [b, b])], state.length, (v) => { state.length = v; reset(); });
-    chips($("periods"), PERIODS, state.period, (v) => { state.period = v; reset(); });
+  function drawControls() {
+    document.querySelectorAll(".tab").forEach((t) => t.setAttribute("aria-selected", String(t.dataset.tab === state.tab)));
+    $("regions").innerHTML = IDX.groups.map((g) =>
+      `<button type="button" data-v="${g.id}" aria-pressed="${g.id === state.group}">${esc(g.name)}</button>`).join("");
+    const cats = [["all", "전체"], ...Object.entries(IDX.categories)];
+    $("cats").innerHTML = cats.map(([id, name]) =>
+      `<button type="button" class="cat" data-v="${esc(id)}" aria-pressed="${id === state.cat}">${esc(name)}</button>`).join("");
+    $("length").innerHTML = [["all", "모든 길이"], ...IDX.buckets.map((b) => [b, b])]
+      .map(([v, l]) => `<option value="${esc(v)}"${v === state.length ? " selected" : ""}>${esc(l)}</option>`).join("");
+    $("period").value = state.period;
     $("sort").innerHTML = SORTS[state.tab].map(([v, l]) => `<option value="${v}"${v === state.sort ? " selected" : ""}>${l}</option>`).join("");
+    const on = $("cats").querySelector('[aria-pressed="true"]');
+    if (on) on.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }
 
+  async function render() {
+    store.set("filters", state);
+    drawControls();
+    $("list").innerHTML = "";
+    $("summary").innerHTML = "";
+    let data;
+    try {
+      data = await groupData(state.group);
+    } catch {
+      return failed("이 지역 데이터를 불러오지 못했어요.");
+    }
     const isVideos = state.tab === "videos";
-    const list = isVideos ? videoList() : channelList();
+    list = isVideos ? videosOf(data) : channelsOf(data);
+    shown = 0;
     const unit = isVideos ? "영상" : "채널";
     let note = "";
-    if (isVideos && state.cat !== "all" && state.length !== "all" && list.length < DATA.target) {
+    if (isVideos && state.cat !== "all" && state.length !== "all" && list.length < IDX.target) {
       note = state.period === "7"
-        ? `<span class="note">최근 7일 영상이 ${DATA.target}개보다 적어요. 기간을 30일로 넓혀 보세요.</span>`
-        : `<span class="note">아직 목표(${DATA.target}개)보다 적어요. 매일 쌓이는 중이에요.</span>`;
+        ? `<span class="note">7일 안에 올라온 영상이 적어요. 기간을 30일로 넓혀 보세요.</span>`
+        : `<span class="note">아직 ${IDX.target}개가 안 돼요. 매일 더 모으고 있어요.</span>`;
     }
-    $("count").innerHTML = `${unit} ${list.length.toLocaleString()}개${note}`;
+    $("summary").innerHTML = `<strong>${unit} ${list.length.toLocaleString()}개</strong>${note}<span class="stamp">${esc(IDX.collectedAt)} 기준</span>`;
     if (!list.length) {
-      $("grid").innerHTML = `<div class="empty">이 조건에 맞는 ${unit}이 아직 없어요. 다른 조건을 골라 보세요.</div>`;
-      $("more").hidden = true;
+      $("list").innerHTML = `<div class="empty"><strong>조건에 맞는 ${unit}이 없어요</strong>카테고리나 길이를 바꾸거나 기간을 30일로 넓혀 보세요.</div>`;
       return;
     }
-    const slice = list.slice(0, state.shown);
-    $("grid").innerHTML = slice.map(isVideos ? videoCard : channelCard).join("");
-    $("more").hidden = list.length <= state.shown;
+    more();
   }
 
-  function reset() { state.shown = PAGE; render(); window.scrollTo({ top: 0 }); }
+  function failed(msg) {
+    $("list").innerHTML = `<div class="empty"><strong>${esc(msg)}</strong>인터넷 연결을 확인하고 다시 시도해 주세요.<br><button class="retry" type="button" id="retry">다시 불러오기</button></div>`;
+    $("retry").onclick = () => location.reload();
+  }
 
-  if (!DATA || !DATA.groups) {
-    document.body.innerHTML = '<div class="empty">data.js가 없거나 옛날 형식이에요. 먼저 python collect.py 를 실행해 주세요.</div>';
-  } else {
-    state.group = DATA.groups[0];
-    $("stamp").textContent = `수집 ${DATA.collectedAt}`;
-    $("sort").onchange = (e) => { state.sort = e.target.value; reset(); };
-    $("more").onclick = () => { state.shown += PAGE; render(); };
-    document.querySelectorAll(".tab").forEach((t) => (t.onclick = () => {
-      state.tab = t.dataset.tab; state.sort = "trend"; reset();
-    }));
+  function setFilter(key, value) {
+    state[key] = value;
+    render();
+    window.scrollTo({ top: 0 });
+  }
+
+  // ---- 이벤트 ----
+  $("regions").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) setFilter("group", b.dataset.v); });
+  $("cats").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) setFilter("cat", b.dataset.v); });
+  $("length").onchange = (e) => setFilter("length", e.target.value);
+  $("period").onchange = (e) => setFilter("period", e.target.value);
+  $("sort").onchange = (e) => setFilter("sort", e.target.value);
+  document.querySelectorAll(".tab").forEach((t) => (t.onclick = () => { state.sort = "trend"; setFilter("tab", t.dataset.tab); }));
+  new IntersectionObserver((es) => { if (es[0].isIntersecting) more(); }, { rootMargin: "600px" }).observe($("sentinel"));
+
+  // ---- 시작 ----
+  async function start() {
+    try {
+      await loadScript(`data/index.js?t=${Date.now()}`);
+      IDX = window.OUTPICK_INDEX;
+      if (!IDX) throw new Error();
+    } catch {
+      $("regions").innerHTML = "";
+      return failed("데이터를 불러오지 못했어요.");
+    }
+    if (!IDX.groups.some((g) => g.id === state.group)) state.group = IDX.groups[0].id;
+    if (state.cat !== "all" && !IDX.categories[state.cat]) state.cat = "all";
+    if (!SORTS[state.tab]) state.tab = "videos";
     render();
   }
+  start();
+
+  // ---- 앱 설치 (PWA) ----
+  if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+  }
+  const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+  const dismissed = store.get("installDismissed", false);
+  function showInstall(html, onGo) {
+    const box = $("install");
+    box.innerHTML = html;
+    box.hidden = false;
+    box.querySelector(".x").onclick = () => { box.hidden = true; store.set("installDismissed", true); };
+    const go = box.querySelector(".go");
+    if (go) go.onclick = onGo;
+  }
+  if (!standalone && !dismissed) {
+    let deferred = null;
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferred = e;
+      showInstall(`<p>OutPick을 홈 화면에 앱으로 설치할 수 있어요.</p><button class="go" type="button">설치</button><button class="x" type="button" aria-label="닫기">닫기</button>`,
+        async () => { $("install").hidden = true; deferred.prompt(); await deferred.userChoice; deferred = null; });
+    });
+    const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    if (ios) {
+      showInstall(`<p>아래 공유 버튼을 누르고 '홈 화면에 추가'를 고르면 앱처럼 쓸 수 있어요.</p><button class="x" type="button" aria-label="닫기">닫기</button>`);
+    }
+  }
+})();
 </script>
 </body>
 </html>

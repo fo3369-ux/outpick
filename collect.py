@@ -11,7 +11,7 @@
   6. 결과를 저장해요.
        data/pool.json   : 쌓인 영상과 조회수 기록 (지우면 처음부터 다시 쌓여요)
        data/snapshot_날짜.csv : 오늘 기준 영상 목록 (엑셀용)
-       web/data.js      : 웹 화면용 데이터
+       web/data/*.js    : 웹 화면용 데이터 (지역별로 나눠서 저장)
 
 준비물: 같은 폴더에 api_key.txt (API 키 한 줄)
 실행:   python collect.py
@@ -37,6 +37,9 @@ GROUPS = {
     "미국": (["US"], "en"),
     "유럽": (["GB", "DE", "FR"], None),
 }
+
+# 화면 주소와 파일 이름에 쓰는 지역 영문 이름
+GROUP_IDS = {"한국": "kr", "미국": "us", "유럽": "eu"}
 
 # 검색할 카테고리 (유튜브 카테고리 번호)
 CATEGORY_IDS = ["1", "2", "10", "15", "17", "19", "20", "22", "23", "24", "25", "26", "27", "28"]
@@ -518,25 +521,45 @@ def export(pool, now):
                 "seconds": r["seconds"], "views": r["views"], "likes": r["likes"],
                 "published": r["published"], "trend": r["trend"], "measured": r["measured"],
             })
-    used_channels = {v["channelId"] for v in web_videos}
     used_cats = sorted({v["cat"] for v in web_videos}, key=lambda c: int(c) if c.isdigit() else 999)
-    payload = {
+
+    # 휴대폰에서 빨리 열리도록 지역별로 파일을 나눠요.
+    #   web/data/index.js : 공통 정보(수집 시각, 지역, 카테고리 이름)
+    #   web/data/kr.js 등 : 그 지역의 영상과 채널
+    data_dir = os.path.join(WEB_DIR, "data")
+    os.makedirs(data_dir, exist_ok=True)
+    index = {
         "collectedAt": collected_at,
         "collectedAtUtc": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "groups": list(GROUPS.keys()),
+        "groups": [{"id": GROUP_IDS[g], "name": g} for g in GROUPS],
         "categories": {c: pool["categories"].get(c, c) for c in used_cats},
         "buckets": [b[0] for b in BUCKETS],
         "target": TARGET_PER_CONDITION,
-        "videos": web_videos,
-        "channels": {cid: c for cid, c in pool["channels"].items() if cid in used_channels},
     }
-    os.makedirs(WEB_DIR, exist_ok=True)
-    web_path = os.path.join(WEB_DIR, "data.js")
-    with open(web_path, "w", encoding="utf-8") as f:
-        f.write("window.OUTPICK_DATA = ")
-        json.dump(payload, f, ensure_ascii=False)
-        f.write(";\n")
+    write_js(os.path.join(data_dir, "index.js"), "window.OUTPICK_INDEX = ", index)
+    for group in GROUPS:
+        vids = [dict((k, val) for k, val in v.items() if k != "group") for v in web_videos if v["group"] == group]
+        chans = {v["channelId"] for v in vids}
+        payload = {"videos": vids,
+                   "channels": {cid: c for cid, c in pool["channels"].items() if cid in chans}}
+        gid = GROUP_IDS[group]
+        write_js(os.path.join(data_dir, f"{gid}.js"),
+                 f"window.OUTPICK_GROUPS = window.OUTPICK_GROUPS || {{}}; window.OUTPICK_GROUPS[{json.dumps(gid)}] = ",
+                 payload)
+    old = os.path.join(WEB_DIR, "data.js")  # 예전 형식 파일은 지워요
+    if os.path.exists(old):
+        os.remove(old)
+    web_path = data_dir
     return csv_path, web_path
+
+
+def write_js(path, prefix, obj):
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        f.write(prefix)
+        json.dump(obj, f, ensure_ascii=False, separators=(",", ":"))
+        f.write(";\n")
+    os.replace(tmp, path)
 
 
 def print_report(pool):

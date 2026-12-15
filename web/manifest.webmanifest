@@ -1,0 +1,16 @@
+{
+  "name": "OutPick - 내 알고리즘 밖의 인기 영상",
+  "short_name": "OutPick",
+  "description": "평소 피드에 안 뜨는 분야의 요즘 인기 유튜브 영상을 지역, 카테고리, 길이별로 골라 보세요.",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f7faf8",
+  "theme_color": "#00a65a",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
