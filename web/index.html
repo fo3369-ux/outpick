@@ -89,6 +89,23 @@
     border-right: 1.5px solid var(--muted); border-bottom: 1.5px solid var(--muted); transform: rotate(45deg); pointer-events: none;
   }
 
+  .fold {
+    display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%;
+    margin-top: 10px; padding: 4px 0 0; border: 0; background: transparent; cursor: pointer;
+    color: var(--muted); font-size: 13px;
+  }
+  .fold svg { width: 14px; height: 14px; transition: transform .15s ease; }
+  .picked {
+    display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 14px;
+  }
+  .picked span { flex: 1; min-width: 0; font-weight: 600; font-size: 13.5px; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: keep-all; }
+  .picked button {
+    flex: none; border: 1px solid var(--line); background: #fff; border-radius: 8px;
+    padding: 5px 10px; cursor: pointer; font-size: 13px; color: var(--ink);
+  }
+  header.folded #filters, header.folded .fold { display: none; }
+  header:not(.folded) .picked { display: none; }
+
   /* ---------- 목록 ---------- */
   main { padding: 6px 16px 40px; }
   main.wrap { max-width: 1152px; }
@@ -172,6 +189,8 @@
         <button class="tab" role="tab" data-tab="channels" aria-selected="false">채널</button>
       </div>
     </div>
+    <div class="picked"><span id="picked"></span><button type="button" id="unfold" aria-controls="filters" aria-expanded="false">필터 바꾸기</button></div>
+    <div id="filters">
     <div class="regions" id="regions" role="group" aria-label="지역"></div>
     <div class="cats" id="cats" role="group" aria-label="카테고리"></div>
     <div class="opts">
@@ -181,6 +200,11 @@
       </select></label>
       <label><select id="sort" aria-label="정렬"></select></label>
     </div>
+    </div>
+    <button type="button" class="fold" id="fold" aria-controls="filters" aria-expanded="true">
+      필터 접기
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10l4-4 4 4"/></svg>
+    </button>
   </div>
 </header>
 
@@ -211,6 +235,18 @@
     store.get("filters", {})
   );
   let IDX = null, list = [], shown = 0;
+
+  // ---- 필터 접기/펼치기 ----
+  const header = document.querySelector("header");
+  function setFolded(folded) {
+    header.classList.toggle("folded", folded);
+    $("fold").setAttribute("aria-expanded", String(!folded));
+    $("unfold").setAttribute("aria-expanded", String(!folded));
+    store.set("folded", folded);
+  }
+  $("fold").onclick = () => setFolded(true);
+  $("unfold").onclick = () => setFolded(false);
+  setFolded(store.get("folded", false));
 
   // ---- 작은 도구 ----
   const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -329,6 +365,11 @@
       .map(([v, l]) => `<option value="${esc(v)}"${v === state.length ? " selected" : ""}>${esc(l)}</option>`).join("");
     $("period").value = state.period;
     $("sort").innerHTML = SORTS[state.tab].map(([v, l]) => `<option value="${v}"${v === state.sort ? " selected" : ""}>${l}</option>`).join("");
+    const groupName = (IDX.groups.find((g) => g.id === state.group) || {}).name || "";
+    const catName = state.cat === "all" ? "모든 카테고리" : IDX.categories[state.cat];
+    const lenName = state.length === "all" ? "모든 길이" : state.length;
+    const sortName = (SORTS[state.tab].find(([v]) => v === state.sort) || [, ""])[1];
+    $("picked").textContent = [groupName, catName, lenName, `최근 ${state.period}일`, sortName].join(", ");
     const on = $("cats").querySelector('[aria-pressed="true"]');
     if (on) on.scrollIntoView({ block: "nearest", inline: "nearest" });
   }

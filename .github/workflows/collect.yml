@@ -1,14 +1,18 @@
-# 아웃픽(OutPick) 매일 자동 수집
+# 아웃픽(OutPick) 매일 자동 수집 + 화면 올리기
 #  - 매일 한국 시간 저녁 6시 17분쯤 GitHub 서버에서 collect.py를 실행해요. (컴퓨터가 꺼져 있어도 됨)
-#  - 쌓인 데이터(pool.json)는 'data' 브랜치에 압축해서 보관해요.
-#  - 결과 화면(web 폴더)은 GitHub Pages로 인터넷에 올려요.
-#  - Actions 탭에서 'Run workflow' 버튼으로 바로 실행할 수도 있어요.
+#  - 쌓인 데이터(pool.json)와 화면용 데이터(web/data)는 'data' 브랜치에 보관해요.
+#  - 화면 파일(web 폴더)만 고쳐서 올리면, 수집 없이 마지막 데이터로 화면만 다시 올려요. (할당량 안 씀)
+#  - Actions 탭에서 'Run workflow' 버튼으로 수집을 바로 실행할 수도 있어요.
 name: 매일 수집
 
 on:
   schedule:
     - cron: "17 9 * * *"   # UTC 09:17 = 한국 시간 18:17 (유튜브 할당량은 한국 시간 오후 5시에 초기화)
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "web/**"
 
 permissions:
   contents: write
@@ -30,21 +34,29 @@ jobs:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-python@v5
+        if: github.event_name != 'push'
         with:
           python-version: "3.12"
 
       - name: 지난 데이터 불러오기
+        id: restore
         run: |
-          mkdir -p data
+          mkdir -p data web/data
           if git fetch --depth=1 origin data; then
             git show origin/data:pool.json.gz > data/pool.json.gz
             gunzip -f data/pool.json.gz
+            # 화면용 데이터도 꺼내 둬요 (화면만 다시 올릴 때 사용)
+            for f in $(git ls-tree --name-only origin/data webdata/ 2>/dev/null); do
+              git show "origin/data:$f" > "web/data/$(basename "$f")"
+            done
             echo "쌓인 데이터를 불러왔어요"
           else
             echo "처음 실행이라 쌓인 데이터가 없어요"
           fi
+          if [ -f web/data/index.js ]; then echo "has_data=true" >> "$GITHUB_OUTPUT"; else echo "has_data=false" >> "$GITHUB_OUTPUT"; fi
 
       - name: 수집 실행
+        if: github.event_name != 'push'
         env:
           YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
           OUTPICK_NO_CSV: "1"
@@ -52,22 +64,27 @@ jobs:
         run: python collect.py
 
       - name: 데이터 저장 (data 브랜치)
+        if: github.event_name != 'push'
         run: |
           gzip -c data/pool.json > /tmp/pool.json.gz
-          rm -rf /tmp/databranch && mkdir /tmp/databranch && cd /tmp/databranch
+          rm -rf /tmp/databranch && mkdir -p /tmp/databranch/webdata && cd /tmp/databranch
           git init -q -b data
           cp /tmp/pool.json.gz .
+          cp "$GITHUB_WORKSPACE"/web/data/*.js webdata/
           git config user.name "outpick-bot"
           git config user.email "outpick-bot@users.noreply.github.com"
-          git add pool.json.gz
+          git add pool.json.gz webdata
           git commit -qm "데이터 $(date -u +%F)"
           git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" data
 
       - uses: actions/configure-pages@v5
+        if: github.event_name != 'push' || steps.restore.outputs.has_data == 'true'
 
       - uses: actions/upload-pages-artifact@v3
+        if: github.event_name != 'push' || steps.restore.outputs.has_data == 'true'
         with:
           path: web
 
       - id: deploy
+        if: github.event_name != 'push' || steps.restore.outputs.has_data == 'true'
         uses: actions/deploy-pages@v4
