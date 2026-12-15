@@ -1,0 +1,73 @@
+# 아웃픽(OutPick) 매일 자동 수집
+#  - 매일 한국 시간 저녁 6시 17분쯤 GitHub 서버에서 collect.py를 실행해요. (컴퓨터가 꺼져 있어도 됨)
+#  - 쌓인 데이터(pool.json)는 'data' 브랜치에 압축해서 보관해요.
+#  - 결과 화면(web 폴더)은 GitHub Pages로 인터넷에 올려요.
+#  - Actions 탭에서 'Run workflow' 버튼으로 바로 실행할 수도 있어요.
+name: 매일 수집
+
+on:
+  schedule:
+    - cron: "17 9 * * *"   # UTC 09:17 = 한국 시간 18:17 (유튜브 할당량은 한국 시간 오후 5시에 초기화)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: outpick-collect
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 지난 데이터 불러오기
+        run: |
+          mkdir -p data
+          if git fetch --depth=1 origin data; then
+            git show origin/data:pool.json.gz > data/pool.json.gz
+            gunzip -f data/pool.json.gz
+            echo "쌓인 데이터를 불러왔어요"
+          else
+            echo "처음 실행이라 쌓인 데이터가 없어요"
+          fi
+
+      - name: 수집 실행
+        env:
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+          OUTPICK_NO_CSV: "1"
+          PYTHONUNBUFFERED: "1"
+        run: python collect.py
+
+      - name: 데이터 저장 (data 브랜치)
+        run: |
+          gzip -c data/pool.json > /tmp/pool.json.gz
+          rm -rf /tmp/databranch && mkdir /tmp/databranch && cd /tmp/databranch
+          git init -q -b data
+          cp /tmp/pool.json.gz .
+          git config user.name "outpick-bot"
+          git config user.email "outpick-bot@users.noreply.github.com"
+          git add pool.json.gz
+          git commit -qm "데이터 $(date -u +%F)"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" data
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web
+
+      - id: deploy
+        uses: actions/deploy-pages@v4
