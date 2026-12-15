@@ -158,24 +158,26 @@
 
   .list { display: grid; grid-template-columns: 1fr; column-gap: 28px; }
   .row {
-    display: grid; grid-template-columns: 26px 164px 1fr; gap: 8px; align-items: start;
+    /* 순위 칸을 좁히고 순위-썸네일 사이 간격을 없애서, 남는 자리만큼 썸네일을 키웠어요 */
+    display: grid; grid-template-columns: 26px 172px 1fr; column-gap: 0; align-items: start;
     padding: 12px 0; border-bottom: 1px solid var(--line);
   }
   .row.seen .thumb img { opacity: .45; }
   .row.seen .title { color: var(--muted); font-weight: 500; }
   .rank { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding-top: 2px; }
-  .rank b { font-size: 17px; font-weight: 800; color: var(--exit); line-height: 1.1; font-variant-numeric: tabular-nums; letter-spacing: -0.03em; }
-  .rank b.small { font-size: 13px; }
-  .chg { font-size: 11px; font-weight: 700; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .rank b { font-size: 16px; font-weight: 800; color: var(--exit); line-height: 1.1; font-variant-numeric: tabular-nums; letter-spacing: -0.03em; }
+  .rank b.small { font-size: 12px; }
+  .chg { font-size: 10px; font-weight: 700; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; }
   .chg.up { color: var(--exit-deep); }
   .chg.down { color: var(--down); }
   .chg.same { color: var(--muted); font-weight: 500; }
-  .chg.new { color: #fff; background: var(--exit); border-radius: 3px; padding: 2px 3px; font-size: 9px; letter-spacing: 0; }
+  .chg.new { color: #fff; background: var(--exit); border-radius: 3px; padding: 2px 1.5px; font-size: 8px; letter-spacing: -0.02em; }
+  .chg.tiny { font-size: 8px; letter-spacing: -0.05em; }
   .thumb { position: relative; display: block; aspect-ratio: 16 / 9; border-radius: 8px; overflow: hidden; background: var(--thumb); }
   .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .dur { position: absolute; right: 5px; bottom: 5px; background: rgba(10, 20, 15, .82); color: #fff; font-size: 11px; padding: 1px 5px; border-radius: 4px; font-variant-numeric: tabular-nums; }
   .seen-tag { position: absolute; left: 5px; top: 5px; background: rgba(10, 20, 15, .78); color: #fff; font-size: 11px; padding: 1px 6px; border-radius: 4px; }
-  .text { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+  .text { min-width: 0; padding-left: 8px; display: flex; flex-direction: column; gap: 3px; }
   .title { font-weight: 600; line-height: 1.38; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: keep-all; overflow-wrap: anywhere; }
   .title mark { background: var(--exit-soft); color: inherit; border-radius: 3px; padding: 0 1px; }
   .sub { color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -191,7 +193,8 @@
   .act[aria-pressed="true"] svg { fill: currentColor; }
 
   /* 채널 */
-  .crow { grid-template-columns: 26px 52px 1fr auto; align-items: center; }
+  .crow { grid-template-columns: 26px 52px 1fr auto; column-gap: 8px; align-items: center; }
+  .crow .text { padding-left: 0; }
   .avatar { width: 52px; height: 52px; border-radius: 50%; object-fit: cover; background: var(--thumb); display: block; }
   .score { text-align: right; }
   .score b { display: block; color: var(--exit-deep); font-size: 15px; }
@@ -263,13 +266,16 @@
     .cats { margin-left: 0; margin-right: 0; padding-left: 0; padding-right: 0; scroll-padding-inline: 0; }
     .opts { max-width: 640px; }
     .list { grid-template-columns: 1fr 1fr; }
-    .row { grid-template-columns: 30px 196px 1fr; gap: 10px; }
-    .crow { grid-template-columns: 30px 52px 1fr auto; gap: 10px; }
+    .row { grid-template-columns: 28px 208px 1fr; }
+    .row .text { padding-left: 10px; }
+    .crow { grid-template-columns: 28px 52px 1fr auto; column-gap: 10px; }
+    .crow .text { padding-left: 0; }
     .sheet { bottom: auto; top: 50%; transform: translateY(-50%); border-radius: 16px; }
   }
   @media (max-width: 370px) {
     .tab { padding: 6px 8px; }
-    .row { grid-template-columns: 22px 140px 1fr; }
+    .row { grid-template-columns: 26px 144px 1fr; }
+    .crow { grid-template-columns: 26px 52px 1fr auto; }
   }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
 </style>
@@ -564,8 +570,9 @@
       if (x.isNew) chg = `<span class="chg new">NEW</span>`;
       else if (x.delta != null) {
         const d = x.delta;
-        chg = d > 0 ? `<span class="chg up" aria-label="${esc(L.up(d))}">▲${d}</span>`
-          : d < 0 ? `<span class="chg down" aria-label="${esc(L.down(-d))}">▼${-d}</span>`
+        const tiny = Math.abs(d) >= 100 ? " tiny" : "";
+        chg = d > 0 ? `<span class="chg up${tiny}" aria-label="${esc(L.up(d))}">▲${d}</span>`
+          : d < 0 ? `<span class="chg down${tiny}" aria-label="${esc(L.down(-d))}">▼${-d}</span>`
           : `<span class="chg same" aria-label="${esc(L.same)}">-</span>`;
       }
     }
