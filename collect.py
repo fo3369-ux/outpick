@@ -82,6 +82,7 @@ WEB_DIR = os.path.join(HERE, "web")
 POOL_PATH = os.path.join(DATA_DIR, "pool.json")
 
 usage = {"units": 0, "search": 0}
+TODAY = datetime.now(timezone.utc).strftime("%Y-%m-%d")  # 이번 실행 날짜(UTC). main()에서 다시 정해요.
 
 
 class QuotaExceeded(Exception):
@@ -362,6 +363,7 @@ def refresh_videos(pool, key, found, now, include_pool=True, min_views=0):
             new_videos[k] = {
                 "id": vid, "group": group,
                 "title": sn.get("title", ""), "lang": lang,
+                "tags": " ".join(sn.get("tags", []))[:200],  # 단어 검색용
                 "channelId": sn.get("channelId", ""), "channel": sn.get("channelTitle", ""),
                 "categoryId": sn.get("categoryId", ""), "topics": topics,
                 "seconds": secs, "published": sn.get("publishedAt", ""),
@@ -392,10 +394,16 @@ def refresh_channels(pool, key, only_missing=False):
         for c in data.get("items", []):
             sn, st = c["snippet"], c.get("statistics", {})
             thumbs = sn.get("thumbnails", {})
+            subs = None if st.get("hiddenSubscriberCount") else int(st.get("subscriberCount", 0) or 0)
+            old = pool["channels"].get(c["id"], {})
+            subs_hist = dict(old.get("subsHistory", {}))
+            if subs is not None:
+                subs_hist[TODAY] = subs
+            subs_hist = dict(sorted(subs_hist.items())[-HISTORY_DAYS:])
             channels[c["id"]] = {
                 "title": sn.get("title", ""),
                 "thumb": (thumbs.get("medium") or thumbs.get("default") or {}).get("url", ""),
-                "subs": None if st.get("hiddenSubscriberCount") else int(st.get("subscriberCount", 0) or 0),
+                "subs": subs, "subsHistory": subs_hist,
                 "videoCount": int(st.get("videoCount", 0) or 0),
                 "country": sn.get("country", ""),
             }
@@ -467,6 +475,31 @@ def trend_of(v, now):
     return round(v["views"] / days), False
 
 
+def prev_trend_of(v):
+    """어제의 급상승 값(그제 → 어제 증가량). 기록이 사흘치 이상일 때만 있어요. 순위 변동 계산에 써요."""
+    hist = sorted(v.get("history", {}).items())
+    if len(hist) < 3:
+        return None
+    (d1, v1), (d2, v2) = hist[-3], hist[-2]
+    days = max((datetime.strptime(d2, "%Y-%m-%d") - datetime.strptime(d1, "%Y-%m-%d")).days, 1)
+    return max(round((v2 - v1) / days), 0)
+
+
+def prev_views_of(v):
+    hist = sorted(v.get("history", {}).items())
+    return hist[-2][1] if len(hist) >= 2 else None
+
+
+def subs_gain_of(c):
+    """구독자 하루 증가량. (유튜브가 구독자 수를 반올림해서 주기 때문에 큰 채널은 대략적인 값이에요)"""
+    hist = sorted((c.get("subsHistory") or {}).items())
+    if len(hist) < 2:
+        return None
+    (d1, s1), (d2, s2) = hist[-2], hist[-1]
+    days = max((datetime.strptime(d2, "%Y-%m-%d") - datetime.strptime(d1, "%Y-%m-%d")).days, 1)
+    return round((s2 - s1) / days)
+
+
 def condition_counts(pool):
     counts = {}
     for v in pool["videos"].values():
@@ -484,7 +517,9 @@ def export(pool, now):
     rows = []
     for v in pool["videos"].values():
         trend, measured = trend_of(v, now)
-        rows.append(dict(v, bucket=bucket_of(v["seconds"]), trend=trend, measured=measured))
+        rows.append(dict(v, bucket=bucket_of(v["seconds"]), trend=trend, measured=measured,
+                         prev=prev_trend_of(v), prevViews=prev_views_of(v),
+                         isNew=(v.get("firstSeen") == TODAY != pool["state"].get("firstRunDay"))))
 
     # 엑셀용 스냅샷
     os.makedirs(DATA_DIR, exist_ok=True)
@@ -520,6 +555,8 @@ def export(pool, now):
                 "title": r["title"], "channelId": r["channelId"], "channel": r["channel"],
                 "seconds": r["seconds"], "views": r["views"], "likes": r["likes"],
                 "published": r["published"], "trend": r["trend"], "measured": r["measured"],
+                "prev": r["prev"], "prevViews": r["prevViews"], "isNew": r["isNew"],
+                "kw": (r.get("tags") or "").lower()[:160],
             })
     used_cats = sorted({v["cat"] for v in web_videos}, key=lambda c: int(c) if c.isdigit() else 999)
 
@@ -541,7 +578,9 @@ def export(pool, now):
         vids = [dict((k, val) for k, val in v.items() if k != "group") for v in web_videos if v["group"] == group]
         chans = {v["channelId"] for v in vids}
         payload = {"videos": vids,
-                   "channels": {cid: c for cid, c in pool["channels"].items() if cid in chans}}
+                   "channels": {cid: {"title": c.get("title", ""), "thumb": c.get("thumb", ""), "subs": c.get("subs"),
+                                      "subsGain": subs_gain_of(c)}
+                                for cid, c in pool["channels"].items() if cid in chans}}
         gid = GROUP_IDS[group]
         write_js(os.path.join(data_dir, f"{gid}.js"),
                  f"window.OUTPICK_GROUPS = window.OUTPICK_GROUPS || {{}}; window.OUTPICK_GROUPS[{json.dumps(gid)}] = ",
@@ -582,8 +621,14 @@ def print_report(pool):
 
 def main():
     key = load_api_key()
+    global TODAY
     now = datetime.now(timezone.utc)
+    TODAY = now.strftime("%Y-%m-%d")
     pool = load_pool()
+    if "firstRunDay" not in pool["state"]:
+        # 맨 처음 실행한 날은 모든 영상이 새로 들어오니 'NEW' 표시를 하지 않아요
+        seen = [v.get("firstSeen") for v in pool["videos"].values() if v.get("firstSeen")]
+        pool["state"]["firstRunDay"] = min(seen) if seen else TODAY
     print(f"쌓여 있던 영상: {len(pool['videos'])}개")
 
     found = {g: set() for g in GROUPS}
