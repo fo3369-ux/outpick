@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OutPick · 알고리즘 밖의 인기 영상</title>
+<style>
+  :root {
+    --bg: #f6f5f2; --card: #ffffff; --ink: #1c1b19; --muted: #6d6a64; --line: #e4e1da;
+    --accent: #ff5a36; --accent-soft: #ffe7e0; --good: #1f8a52; --good-soft: #e3f4ea; --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif; }
+  header { position: sticky; top: 0; z-index: 5; background: rgba(246,245,242,.95);
+    backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); padding: 14px 20px 12px; }
+  .top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .logo { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
+  .logo span { color: var(--accent); }
+  .tagline { color: var(--muted); font-size: 13px; }
+  .tabs { margin-left: auto; display: flex; background: #ebe8e1; border-radius: 999px; padding: 3px; }
+  .tab { border: 0; background: transparent; padding: 6px 16px; border-radius: 999px; font-size: 14px;
+    font-weight: 600; color: var(--muted); cursor: pointer; font-family: inherit; }
+  .tab.on { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+  .label { font-size: 12px; color: var(--muted); width: 56px; flex-shrink: 0; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; flex: 1; }
+  .chip { border: 1px solid var(--line); background: var(--card); color: var(--ink); padding: 6px 12px;
+    border-radius: 999px; font-size: 13px; cursor: pointer; font-family: inherit; }
+  .chip:hover { border-color: #c9c4ba; }
+  .chip.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+  select { border: 1px solid var(--line); background: var(--card); padding: 6px 10px; border-radius: 10px;
+    font-size: 13px; font-family: inherit; }
+  .stamp { color: var(--muted); font-size: 12px; margin-left: auto; }
+  main { padding: 18px 20px 40px; max-width: 1280px; margin: 0 auto; }
+  .count { color: var(--muted); font-size: 13px; margin-bottom: 12px; }
+  .count .note { color: #b8341a; margin-left: 6px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
+  .card { background: var(--card); border-radius: var(--radius); overflow: hidden; border: 1px solid var(--line);
+    text-decoration: none; color: inherit; display: flex; flex-direction: column;
+    transition: transform .12s ease, box-shadow .12s ease; }
+  .card:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(0,0,0,.08); }
+  .thumb { position: relative; aspect-ratio: 16 / 9; background: #ddd; }
+  .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .dur { position: absolute; right: 8px; bottom: 8px; background: rgba(0,0,0,.78); color: #fff;
+    font-size: 12px; padding: 2px 6px; border-radius: 6px; }
+  .rank { position: absolute; left: 8px; top: 8px; background: var(--accent); color: #fff; font-size: 12px;
+    font-weight: 700; padding: 2px 8px; border-radius: 999px; }
+  .body { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 6px; }
+  .title { font-size: 14px; font-weight: 600; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical; overflow: hidden; }
+  .sub { font-size: 12px; color: var(--muted); }
+  .meta { font-size: 12px; color: var(--muted); display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .up { background: var(--good-soft); color: var(--good); padding: 1px 6px; border-radius: 6px; font-size: 11px; font-weight: 600; }
+  .est { background: var(--accent-soft); color: #b8341a; padding: 1px 6px; border-radius: 6px; font-size: 11px; }
+  /* 채널 카드 */
+  .ch { padding: 14px; gap: 10px; }
+  .ch-head { display: flex; gap: 12px; align-items: center; }
+  .avatar { width: 52px; height: 52px; border-radius: 50%; background: #ddd; object-fit: cover; flex-shrink: 0; }
+  .ch-rank { font-size: 12px; font-weight: 700; color: var(--accent); }
+  .ch-name { font-size: 15px; font-weight: 700; line-height: 1.3; }
+  .ch-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; text-align: center;
+    background: var(--bg); border-radius: 10px; padding: 8px 4px; }
+  .ch-stats b { display: block; font-size: 14px; }
+  .ch-stats span { font-size: 11px; color: var(--muted); }
+  .ch-top { display: flex; gap: 8px; align-items: center; font-size: 12px; color: var(--muted); }
+  .ch-top img { width: 72px; aspect-ratio: 16/9; object-fit: cover; border-radius: 6px; background: #ddd; flex-shrink: 0; }
+  .ch-top div { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .more { display: block; margin: 20px auto 0; padding: 10px 24px; border-radius: 999px; border: 1px solid var(--line);
+    background: var(--card); font-family: inherit; font-size: 14px; cursor: pointer; }
+  .empty { text-align: center; color: var(--muted); padding: 60px 0; grid-column: 1 / -1; }
+  footer { text-align: center; color: var(--muted); font-size: 12px; padding: 20px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <div class="logo">Out<span>Pick</span></div>
+    <div class="tagline">내 알고리즘 밖의 인기 영상</div>
+    <div class="tabs">
+      <button class="tab on" data-tab="videos">영상</button>
+      <button class="tab" data-tab="channels">채널</button>
+    </div>
+  </div>
+  <div class="row"><div class="label">지역</div><div class="chips" id="groups"></div></div>
+  <div class="row"><div class="label">카테고리</div><div class="chips" id="cats"></div></div>
+  <div class="row"><div class="label">길이</div><div class="chips" id="lengths"></div></div>
+  <div class="row"><div class="label">기간</div><div class="chips" id="periods"></div></div>
+  <div class="row">
+    <div class="label">정렬</div>
+    <select id="sort"></select>
+    <div class="stamp" id="stamp"></div>
+  </div>
+</header>
+
+<main>
+  <div class="count" id="count"></div>
+  <div class="grid" id="grid"></div>
+  <button class="more" id="more" hidden>더 보기</button>
+</main>
+<footer>데이터 출처: YouTube Data API · 쇼츠(3분 이하)는 제외 · 누르면 유튜브에서 열려요 · 개발용 프로토타입</footer>
+
+<script src="data.js"></script>
+<script>
+  const DATA = window.OUTPICK_DATA;
+  const PAGE = 120;
+  const SORTS = {
+    videos: [["trend", "급상승"], ["views", "총 조회수"], ["recent", "최신순"]],
+    channels: [["trend", "급상승 합계"], ["views", "조회수 합계"], ["count", "인기 영상 수"]],
+  };
+  const state = { tab: "videos", group: null, cat: "all", length: "all", period: "7", sort: "trend", shown: PAGE };
+  const PERIODS = [["7", "최근 7일"], ["30", "최근 30일"]];
+  const $ = (id) => document.getElementById(id);
+
+  function esc(t) {
+    return String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+  function fmt(n) {
+    if (n == null) return "비공개";
+    if (n >= 1e8) return (n / 1e8).toFixed(1).replace(/\.0$/, "") + "억";
+    if (n >= 1e6) return Math.round(n / 1e4).toLocaleString() + "만";
+    if (n >= 1e4) return (n / 1e4).toFixed(1).replace(/\.0$/, "") + "만";
+    if (n >= 1e3) return (n / 1e3).toFixed(1).replace(/\.0$/, "") + "천";
+    return String(n);
+  }
+  function fmtDur(s) {
+    const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60, p = (x) => String(x).padStart(2, "0");
+    return h ? `${h}:${p(m)}:${p(sec)}` : `${m}:${p(sec)}`;
+  }
+  function ago(d) {
+    const diff = (Date.now() - Date.parse(d)) / 864e5;
+    if (diff < 1) return "오늘";
+    if (diff < 30) return `${Math.floor(diff)}일 전`;
+    return `${Math.floor(diff / 30)}개월 전`;
+  }
+  function trendTag(v) {
+    return v.measured
+      ? `<span class="up">어제보다 +${fmt(v.trend)}</span>`
+      : `<span class="est">하루 평균 ${fmt(v.trend)}</span>`;
+  }
+  function chips(el, items, current, onPick) {
+    el.innerHTML = items.map(([v, label]) =>
+      `<button class="chip${v === current ? " on" : ""}" data-v="${esc(v)}">${esc(label)}</button>`).join("");
+    el.querySelectorAll(".chip").forEach((b) => (b.onclick = () => onPick(b.dataset.v)));
+  }
+
+  // 현재 필터에 맞는 영상
+  function filtered() {
+    const base = Date.parse(DATA.collectedAtUtc || DATA.collectedAt);
+    const since = base - Number(state.period) * 864e5;
+    return DATA.videos.filter((v) =>
+      Date.parse(v.published) >= since &&
+      v.group === state.group &&
+      (state.cat === "all" || v.cat === state.cat) &&
+      (state.length === "all" || v.bucket === state.length));
+  }
+
+  function videoList() {
+    const s = {
+      trend: (a, b) => b.trend - a.trend,
+      views: (a, b) => b.views - a.views,
+      recent: (a, b) => b.published.localeCompare(a.published) || b.trend - a.trend,
+    }[state.sort];
+    return filtered().sort(s);
+  }
+
+  // 같은 조건의 영상을 채널별로 묶기
+  function channelList() {
+    const map = new Map();
+    for (const v of filtered()) {
+      let c = map.get(v.channelId);
+      if (!c) map.set(v.channelId, (c = { id: v.channelId, name: v.channel, trend: 0, views: 0, count: 0, top: v }));
+      c.trend += v.trend; c.views += v.views; c.count += 1;
+      if (v.trend > c.top.trend) c.top = v;
+    }
+    const s = {
+      trend: (a, b) => b.trend - a.trend,
+      views: (a, b) => b.views - a.views,
+      count: (a, b) => b.count - a.count || b.trend - a.trend,
+    }[state.sort];
+    return [...map.values()].sort(s);
+  }
+
+  function videoCard(v, i) {
+    return `
+      <a class="card" href="https://www.youtube.com/watch?v=${esc(v.id)}" target="_blank" rel="noopener">
+        <div class="thumb">
+          <img loading="lazy" src="https://i.ytimg.com/vi/${esc(v.id)}/mqdefault.jpg" alt="" onerror="this.style.visibility='hidden'">
+          <span class="rank">${i + 1}</span><span class="dur">${fmtDur(v.seconds)}</span>
+        </div>
+        <div class="body">
+          <div class="title">${esc(v.title)}</div>
+          <div class="sub">${esc(v.channel)}</div>
+          <div class="meta"><span>조회수 ${fmt(v.views)}</span><span>${ago(v.published)}</span>${trendTag(v)}</div>
+          ${state.cat === "all" ? `<div class="meta"><span>${esc(DATA.categories[v.cat] || "기타")}</span></div>` : ""}
+        </div>
+      </a>`;
+  }
+
+  function channelCard(c, i) {
+    const info = DATA.channels[c.id] || {};
+    return `
+      <a class="card" href="https://www.youtube.com/channel/${esc(c.id)}" target="_blank" rel="noopener">
+        <div class="body ch">
+          <div class="ch-head">
+            ${info.thumb ? `<img class="avatar" loading="lazy" src="${esc(info.thumb)}" alt="" onerror="this.style.visibility='hidden'">` : `<div class="avatar"></div>`}
+            <div>
+              <div class="ch-rank">${i + 1}위</div>
+              <div class="ch-name">${esc(info.title || c.name)}</div>
+              <div class="sub">구독자 ${fmt(info.subs)}</div>
+            </div>
+          </div>
+          <div class="ch-stats">
+            <div><b>${c.count}</b><span>인기 영상</span></div>
+            <div><b>${fmt(c.views)}</b><span>조회수 합계</span></div>
+            <div><b>+${fmt(c.trend)}</b><span>급상승 합계</span></div>
+          </div>
+          <div class="ch-top">
+            <img loading="lazy" src="https://i.ytimg.com/vi/${esc(c.top.id)}/mqdefault.jpg" alt="" onerror="this.style.visibility='hidden'">
+            <div>대표 영상 · ${esc(c.top.title)}</div>
+          </div>
+        </div>
+      </a>`;
+  }
+
+  function render() {
+    document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("on", t.dataset.tab === state.tab));
+    chips($("groups"), DATA.groups.map((g) => [g, g]), state.group, (v) => { state.group = v; reset(); });
+    const catItems = [["all", "전체"], ...Object.entries(DATA.categories)];
+    chips($("cats"), catItems, state.cat, (v) => { state.cat = v; reset(); });
+    chips($("lengths"), [["all", "전체"], ...DATA.buckets.map((b) => [b, b])], state.length, (v) => { state.length = v; reset(); });
+    chips($("periods"), PERIODS, state.period, (v) => { state.period = v; reset(); });
+    $("sort").innerHTML = SORTS[state.tab].map(([v, l]) => `<option value="${v}"${v === state.sort ? " selected" : ""}>${l}</option>`).join("");
+
+    const isVideos = state.tab === "videos";
+    const list = isVideos ? videoList() : channelList();
+    const unit = isVideos ? "영상" : "채널";
+    let note = "";
+    if (isVideos && state.cat !== "all" && state.length !== "all" && list.length < DATA.target) {
+      note = state.period === "7"
+        ? `<span class="note">최근 7일 영상이 ${DATA.target}개보다 적어요. 기간을 30일로 넓혀 보세요.</span>`
+        : `<span class="note">아직 목표(${DATA.target}개)보다 적어요. 매일 쌓이는 중이에요.</span>`;
+    }
+    $("count").innerHTML = `${unit} ${list.length.toLocaleString()}개${note}`;
+    if (!list.length) {
+      $("grid").innerHTML = `<div class="empty">이 조건에 맞는 ${unit}이 아직 없어요. 다른 조건을 골라 보세요.</div>`;
+      $("more").hidden = true;
+      return;
+    }
+    const slice = list.slice(0, state.shown);
+    $("grid").innerHTML = slice.map(isVideos ? videoCard : channelCard).join("");
+    $("more").hidden = list.length <= state.shown;
+  }
+
+  function reset() { state.shown = PAGE; render(); window.scrollTo({ top: 0 }); }
+
+  if (!DATA || !DATA.groups) {
+    document.body.innerHTML = '<div class="empty">data.js가 없거나 옛날 형식이에요. 먼저 python collect.py 를 실행해 주세요.</div>';
+  } else {
+    state.group = DATA.groups[0];
+    $("stamp").textContent = `수집 ${DATA.collectedAt}`;
+    $("sort").onchange = (e) => { state.sort = e.target.value; reset(); };
+    $("more").onclick = () => { state.shown += PAGE; render(); };
+    document.querySelectorAll(".tab").forEach((t) => (t.onclick = () => {
+      state.tab = t.dataset.tab; state.sort = "trend"; reset();
+    }));
+    render();
+  }
+</script>
+</body>
+</html>
