@@ -413,6 +413,8 @@
     check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>',
   };
   const $ = (id) => document.getElementById(id);
+  // 안드로이드 앱(WebView) 안에서 열렸을 때만 있는 연결 통로 (공유창, 상단·하단 바 색)
+  const NATIVE = window.OutPickNative || null;
 
   // ---- 기기에 저장해 두는 값 (브라우저가 막으면 그냥 기억하지 않음) ----
   const store = {
@@ -832,6 +834,9 @@
     const v = findVideo(id);
     const url = `https://www.youtube.com/watch?v=${id}`;
     const title = v ? v.title : "OutPick";
+    if (NATIVE && NATIVE.share) {
+      try { NATIVE.share(title, `${title}\n${L.shareText}\n${url}`); return; } catch {}
+    }
     if (navigator.share) {
       try { await navigator.share({ title, text: `${title}\n${L.shareText}`, url }); } catch {}
       return;
@@ -867,6 +872,7 @@
     else document.documentElement.dataset.theme = theme;
     const dark = theme === "dark" || (theme === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
     document.querySelector('meta[name="theme-color"]').setAttribute("content", dark ? "#23282a" : "#ecedea");
+    if (NATIVE && NATIVE.setBars) { try { NATIVE.setBars(dark ? "#23282a" : "#ecedea", dark); } catch {} }
     $("themeSeg").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.theme === theme)));
   }
   $("themeSeg").addEventListener("click", (e) => {
@@ -981,7 +987,13 @@
     const go = box.querySelector(".go");
     if (go) go.onclick = onGo;
   }
-  if (!standalone && !store.get("installDismissed", false)) {
+  // 안드로이드 뒤로 가기: 설정 창이 열려 있으면 먼저 닫아요 (닫았으면 true)
+  window.outpickBack = () => {
+    if ($("sheet").hidden) return false;
+    if (!$("viewLang").hidden) $("langBack").click(); else closeSheet();
+    return true;
+  };
+  if (!NATIVE && !standalone && !store.get("installDismissed", false)) {
     let deferred = null;
     window.addEventListener("beforeinstallprompt", (e) => {
       e.preventDefault();
