@@ -88,7 +88,8 @@
   .icon-btn:active { box-shadow: var(--in); }
   .icon-btn svg { width: 19px; height: 19px; }
 
-  .search { display: flex; gap: 10px; align-items: center; margin-top: 14px; }
+  .search { display: flex; gap: 10px; align-items: center; margin-top: 12px; }
+  .search-hint { margin: 8px 4px 0; font-size: 12.5px; line-height: 1.45; color: var(--muted); }
   .search-box { position: relative; flex: 1; min-width: 0; }
   .search-box svg { position: absolute; left: 14px; top: 50%; width: 16px; height: 16px; margin-top: -8px; color: var(--muted); pointer-events: none; }
   .search input {
@@ -137,19 +138,28 @@
   #filters.off { opacity: .4; pointer-events: none; }
   .off-note { margin-top: 10px; font-size: 13px; color: var(--muted); }
 
+  .foldrow { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
   .fold {
-    display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%;
-    margin-top: 10px; padding: 4px 0 0; border: 0; background: transparent; cursor: pointer;
-    color: var(--muted); font-size: 13px;
+    flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px;
+    height: 32px; padding: 0 4px; border: 0; background: transparent; cursor: pointer;
+    color: var(--muted); font-size: 13px; white-space: nowrap;
   }
   .fold svg { width: 14px; height: 14px; transition: transform .15s ease; }
-  .picked { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
-  .pill { border: 0; background: var(--bg); box-shadow: var(--out-sm); border-radius: 12px; padding: 5px 12px; font-size: 13px; line-height: 1.3; cursor: pointer; white-space: nowrap; }
-  .pill.lead { background: var(--mint); color: var(--mint-ink); font-weight: 700; box-shadow: 0 0 10px var(--mint-glow); }
-  header.folded #filters, header.folded .off-note { display: none; }
-  header:not(.folded) .picked { display: none; }
+  /* 필터를 접으면: 고른 조건을 한 줄로 요약하고, 오른쪽에 '필터 열기' */
+  .picked {
+    display: none; flex: 1; min-width: 0; height: 40px; border: 0; border-radius: 14px; background: var(--well); box-shadow: var(--in);
+    padding: 0 14px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    font-size: 13px; color: var(--muted); cursor: pointer;
+  }
+  .picked .lead { color: var(--mint-ink); background: var(--mint); border-radius: 8px; padding: 2px 7px; font-weight: 700; }
+  .picked .q { color: var(--ink); font-weight: 700; }
+  header.folded { padding-bottom: 10px; }
+  header.folded .foldrow { margin-top: 12px; }
+  header.folded .picked { display: block; }
+  header.folded .fold { flex: none; height: 40px; }
+  header.folded #filters, header.folded .off-note, header.folded .search-hint, header.folded:not(.saved-mode) .search { display: none; }
   header.folded .fold svg { transform: rotate(180deg); }
-  header.saved-mode #filters, header.saved-mode .picked, header.saved-mode .fold, header.saved-mode .off-note, header.saved-mode .switch { display: none; }
+  header.saved-mode #filters, header.saved-mode .foldrow, header.saved-mode .off-note, header.saved-mode .switch, header.saved-mode .search-hint { display: none; }
 
   /* ---------- 목록 (차트형) ---------- */
   main { padding: 8px 16px 40px; }
@@ -313,6 +323,15 @@
       </button>
     </div>
 
+    <div id="filters">
+      <div class="regions" id="regions" role="group"></div>
+      <div class="cats" id="cats" role="group"></div>
+      <div class="opts">
+        <label><select id="length"></select></label>
+        <label><select id="period"></select></label>
+        <label><select id="sort"></select></label>
+      </div>
+    </div>
     <div class="search">
       <div class="search-box">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
@@ -323,22 +342,15 @@
         <span class="knob" aria-hidden="true"></span><span data-i18n="applyFilters"></span>
       </button>
     </div>
-
-    <div class="picked" id="picked"></div>
-    <div id="filters">
-      <div class="regions" id="regions" role="group"></div>
-      <div class="cats" id="cats" role="group"></div>
-      <div class="opts">
-        <label><select id="length"></select></label>
-        <label><select id="period"></select></label>
-        <label><select id="sort"></select></label>
-      </div>
-    </div>
+    <p class="search-hint" id="searchHint" data-i18n="searchHint"></p>
     <div class="off-note" id="offNote" data-i18n="offNote" hidden></div>
-    <button type="button" class="fold" id="fold" aria-controls="filters" aria-expanded="true">
-      <span id="foldText"></span>
-      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10l4-4 4 4"/></svg>
-    </button>
+    <div class="foldrow">
+      <button type="button" class="picked" id="picked"></button>
+      <button type="button" class="fold" id="fold" aria-controls="filters" aria-expanded="true">
+        <span id="foldText"></span>
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10l4-4 4 4"/></svg>
+      </button>
+    </div>
   </div>
 </header>
 
@@ -438,7 +450,6 @@
     $("length").setAttribute("aria-label", L.lengthLabel);
     $("period").setAttribute("aria-label", L.periodLabel);
     $("sort").setAttribute("aria-label", L.sortLabel);
-    $("picked").setAttribute("aria-label", L.pickedLabel);
     $("langNow").textContent = I18N.LANGS.find((x) => x.code === lang).name;
     setFolded(header.classList.contains("folded"), false);
     fitLayout();
@@ -683,7 +694,11 @@
       : [regionName(state.group), state.cat === "all" ? L.allCatsLong : catName(state.cat),
          state.length === "all" ? L.allLengths : bucketName(state.length), L.lastDays(state.period)];
     parts.push((sorts[state.tab].find(([v]) => v === state.sort) || [, ""])[1]);
-    $("picked").innerHTML = parts.map((t, i) => `<button type="button" class="pill${i === 0 ? " lead" : ""}">${esc(t)}</button>`).join("");
+    const q = state.q.trim();
+    $("picked").innerHTML = (q ? `<span class="q">“${esc(q)}”</span> · ` : "")
+      + parts.map((t, i) => (i === 0 ? `<span class="lead">${esc(t)}</span>` : esc(t))).join(" · ");
+    $("picked").setAttribute("aria-label", `${L.pickedLabel}: ${(q ? `“${q}”, ` : "") + parts.join(", ")}. ${L.foldOpen}`);
+    $("searchHint").hidden = searching();
     const on = $("cats").querySelector('[aria-pressed="true"]');
     if (on) on.scrollIntoView({ block: "nearest", inline: "nearest" });
   }
@@ -847,7 +862,7 @@
     if (save) store.set("folded", folded);
   }
   $("fold").onclick = () => setFolded(!header.classList.contains("folded"));
-  $("picked").onclick = (e) => { if (e.target.closest(".pill")) setFolded(false); };
+  $("picked").onclick = () => setFolded(false);
 
   // ---- 이벤트 ----
   $("regions").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) setFilter("group", b.dataset.v); });
