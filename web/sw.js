@@ -1,5 +1,5 @@
 // OutPick 서비스 워커: 앱 화면은 저장해 두고, 데이터는 항상 새로 받되 인터넷이 안 되면 마지막 데이터를 보여줘요.
-const SHELL = "outpick-shell-v11"; // 화면 파일을 고치면 이 숫자를 올려야 휴대폰에 새 화면이 바로 반영돼요
+const SHELL = "outpick-shell-v12"; // 화면 파일을 고치면 이 숫자를 올려야 휴대폰에 새 화면이 바로 반영돼요
 const DATA = "outpick-data-v1";
 const SHELL_FILES = ["./", "index.html", "i18n.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png"];
 

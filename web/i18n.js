@@ -15,7 +15,7 @@ window.OUTPICK_I18N = (() => {
     ko: {
       title: "OutPick · 내 알고리즘 밖의 인기 영상",
       tabVideos: "영상", tabChannels: "채널", tabSaved: "찜",
-      settings: "설정", searchPh: "단어로 찾기 (예: 국수)", searchHint: "찾을 단어가 없어도 괜찮아요. 필터만 골라도 요즘 뜨는 영상을 보여드려요.", clearSearch: "검색어 지우기", applyFilters: "필터 적용",
+      settings: "설정", searchPh: "단어로 찾기", searchPhEx: (w) => `단어로 찾기 (예: ${w})`, searchHint: "찾을 단어가 없어도 괜찮아요. 필터만 골라도 요즘 뜨는 영상을 보여드려요.", clearSearch: "검색어 지우기", applyFilters: "필터 적용",
       offNote: "필터를 끄고 모든 지역, 카테고리, 길이의 최근 30일 영상에서 찾고 있어요.",
       regionLabel: "지역", categoryLabel: "카테고리", lengthLabel: "영상 길이", periodLabel: "올린 기간", sortLabel: "정렬",
       lastDays: (n) => `최근 ${n}일`, allCats: "전체", allCatsLong: "모든 카테고리", allLengths: "모든 길이", allRegions: "모든 지역",
@@ -50,7 +50,7 @@ window.OUTPICK_I18N = (() => {
     en: {
       title: "OutPick · Popular videos outside your algorithm",
       tabVideos: "Videos", tabChannels: "Channels", tabSaved: "Saved",
-      settings: "Settings", searchPh: "Search by keyword (e.g. noodles)", searchHint: "No keyword needed. Just pick filters and we\u2019ll show what\u2019s trending.", clearSearch: "Clear search", applyFilters: "Filters",
+      settings: "Settings", searchPh: "Search by keyword", searchPhEx: (w) => `Search by keyword (e.g. ${w})`, searchHint: "No keyword needed. Just pick filters and we\u2019ll show what\u2019s trending.", clearSearch: "Clear search", applyFilters: "Filters",
       offNote: "Filters are off: searching all regions, categories and lengths from the last 30 days.",
       regionLabel: "Region", categoryLabel: "Category", lengthLabel: "Video length", periodLabel: "Uploaded", sortLabel: "Sort",
       lastDays: (n) => `Last ${n} days`, allCats: "All", allCatsLong: "All categories", allLengths: "Any length", allRegions: "All regions",
@@ -85,7 +85,7 @@ window.OUTPICK_I18N = (() => {
     es: {
       title: "OutPick · Vídeos populares fuera de tu algoritmo",
       tabVideos: "Vídeos", tabChannels: "Canales", tabSaved: "Guardados",
-      settings: "Ajustes", searchPh: "Buscar por palabra (p. ej., fideos)", searchHint: "No hace falta escribir nada. Elige los filtros y verás lo que está en tendencia.", clearSearch: "Borrar búsqueda", applyFilters: "Filtros",
+      settings: "Ajustes", searchPh: "Buscar por palabra", searchPhEx: (w) => `Buscar por palabra (p. ej., ${w})`, searchHint: "No hace falta escribir nada. Elige los filtros y verás lo que está en tendencia.", clearSearch: "Borrar búsqueda", applyFilters: "Filtros",
       offNote: "Filtros desactivados: buscando en todas las regiones, categorías y duraciones de los últimos 30 días.",
       regionLabel: "Región", categoryLabel: "Categoría", lengthLabel: "Duración", periodLabel: "Subido", sortLabel: "Ordenar",
       lastDays: (n) => `Últimos ${n} días`, allCats: "Todo", allCatsLong: "Todas las categorías", allLengths: "Cualquier duración", allRegions: "Todas las regiones",
@@ -120,7 +120,7 @@ window.OUTPICK_I18N = (() => {
     fr: {
       title: "OutPick · Les vidéos populaires hors de votre algorithme",
       tabVideos: "Vidéos", tabChannels: "Chaînes", tabSaved: "Favoris",
-      settings: "Réglages", searchPh: "Rechercher un mot (ex. : nouilles)", searchHint: "Pas besoin de mot-clé. Choisissez des filtres pour voir ce qui monte en ce moment.", clearSearch: "Effacer la recherche", applyFilters: "Filtres",
+      settings: "Réglages", searchPh: "Rechercher un mot", searchPhEx: (w) => `Rechercher un mot (ex. : ${w})`, searchHint: "Pas besoin de mot-clé. Choisissez des filtres pour voir ce qui monte en ce moment.", clearSearch: "Effacer la recherche", applyFilters: "Filtres",
       offNote: "Filtres désactivés : recherche dans toutes les régions, catégories et durées des 30 derniers jours.",
       regionLabel: "Région", categoryLabel: "Catégorie", lengthLabel: "Durée", periodLabel: "Mise en ligne", sortLabel: "Trier",
       lastDays: (n) => `${n} derniers jours`, allCats: "Tout", allCatsLong: "Toutes les catégories", allLengths: "Toutes durées", allRegions: "Toutes les régions",
@@ -155,7 +155,7 @@ window.OUTPICK_I18N = (() => {
     de: {
       title: "OutPick · Beliebte Videos außerhalb deines Algorithmus",
       tabVideos: "Videos", tabChannels: "Kanäle", tabSaved: "Gemerkt",
-      settings: "Einstellungen", searchPh: "Nach Stichwort suchen (z. B. Nudeln)", searchHint: "Kein Suchwort nötig. Wähle einfach Filter, und wir zeigen dir, was gerade angesagt ist.", clearSearch: "Suche löschen", applyFilters: "Filter",
+      settings: "Einstellungen", searchPh: "Nach Stichwort suchen", searchPhEx: (w) => `Nach Stichwort suchen (z. B. ${w})`, searchHint: "Kein Suchwort nötig. Wähle einfach Filter, und wir zeigen dir, was gerade angesagt ist.", clearSearch: "Suche löschen", applyFilters: "Filter",
       offNote: "Filter aus: Suche in allen Regionen, Kategorien und Längen der letzten 30 Tage.",
       regionLabel: "Region", categoryLabel: "Kategorie", lengthLabel: "Videolänge", periodLabel: "Hochgeladen", sortLabel: "Sortieren",
       lastDays: (n) => `Letzte ${n} Tage`, allCats: "Alle", allCatsLong: "Alle Kategorien", allLengths: "Jede Länge", allRegions: "Alle Regionen",
@@ -190,7 +190,7 @@ window.OUTPICK_I18N = (() => {
     it: {
       title: "OutPick · Video popolari fuori dal tuo algoritmo",
       tabVideos: "Video", tabChannels: "Canali", tabSaved: "Salvati",
-      settings: "Impostazioni", searchPh: "Cerca una parola (es. noodles)", searchHint: "Non serve una parola chiave. Scegli i filtri e ti mostriamo cosa va di tendenza.", clearSearch: "Cancella ricerca", applyFilters: "Filtri",
+      settings: "Impostazioni", searchPh: "Cerca una parola", searchPhEx: (w) => `Cerca una parola (es. ${w})`, searchHint: "Non serve una parola chiave. Scegli i filtri e ti mostriamo cosa va di tendenza.", clearSearch: "Cancella ricerca", applyFilters: "Filtri",
       offNote: "Filtri disattivati: ricerca in tutte le regioni, categorie e durate degli ultimi 30 giorni.",
       regionLabel: "Regione", categoryLabel: "Categoria", lengthLabel: "Durata", periodLabel: "Caricati", sortLabel: "Ordina",
       lastDays: (n) => `Ultimi ${n} giorni`, allCats: "Tutto", allCatsLong: "Tutte le categorie", allLengths: "Qualsiasi durata", allRegions: "Tutte le regioni",
@@ -225,7 +225,7 @@ window.OUTPICK_I18N = (() => {
     pt: {
       title: "OutPick · Vídeos populares fora do seu algoritmo",
       tabVideos: "Vídeos", tabChannels: "Canais", tabSaved: "Salvos",
-      settings: "Configurações", searchPh: "Buscar por palavra (ex.: macarrão)", searchHint: "Não precisa digitar nada. Escolha os filtros e mostramos o que está em alta.", clearSearch: "Limpar busca", applyFilters: "Filtros",
+      settings: "Configurações", searchPh: "Buscar por palavra", searchPhEx: (w) => `Buscar por palavra (ex.: ${w})`, searchHint: "Não precisa digitar nada. Escolha os filtros e mostramos o que está em alta.", clearSearch: "Limpar busca", applyFilters: "Filtros",
       offNote: "Filtros desligados: buscando em todas as regiões, categorias e durações dos últimos 30 dias.",
       regionLabel: "Região", categoryLabel: "Categoria", lengthLabel: "Duração", periodLabel: "Enviado", sortLabel: "Ordenar",
       lastDays: (n) => `Últimos ${n} dias`, allCats: "Tudo", allCatsLong: "Todas as categorias", allLengths: "Qualquer duração", allRegions: "Todas as regiões",
