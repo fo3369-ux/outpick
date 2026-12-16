@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OutPick</title>
+<style>
+  :root { --bg: #ecedea; --hi: #fff; --lo: #cdd0ca; --ink: #2e3330; --muted: #5f6661; --mint: #a6edd3; --mint-ink: #1f5e4b; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #23282a; --hi: #2e3437; --lo: #171b1c; --ink: #e4e9e6; --muted: #a3aca7; --mint: #7fddbb; --mint-ink: #0e3a2d; } }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font-family: system-ui, sans-serif; }
+  main { min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 32px; box-sizing: border-box; text-align: center; }
+  .card { padding: 28px 24px; border-radius: 24px; box-shadow: 7px 7px 14px var(--lo), -7px -7px 14px var(--hi); max-width: 320px; }
+  h1 { font-size: 19px; margin: 0 0 8px; }
+  p { margin: 0; color: var(--muted); line-height: 1.5; font-size: 15px; }
+  button { margin-top: 20px; border: 0; background: var(--mint); color: var(--mint-ink); font: inherit; font-weight: 700; padding: 12px 24px; border-radius: 16px; min-height: 44px; }
+</style>
+</head>
+<body>
+<main>
+  <div class="card">
+    <h1 id="t">인터넷에 연결되지 않았어요</h1>
+    <p id="b">인기 영상 목록을 받아오려면 인터넷이 필요해요. 연결을 확인한 뒤 다시 시도해 주세요.</p>
+    <button type="button" id="r">다시 시도</button>
+  </div>
+</main>
+<script>
+  var L = {
+    en: ["You're offline", "OutPick needs the internet to load trending videos. Check your connection and try again.", "Try again"],
+    es: ["Sin conexión", "OutPick necesita internet para cargar los vídeos en tendencia. Revisa tu conexión e inténtalo de nuevo.", "Reintentar"],
+    fr: ["Pas de connexion", "OutPick a besoin d'internet pour charger les vidéos tendance. Vérifiez votre connexion et réessayez.", "Réessayer"],
+    de: ["Keine Verbindung", "OutPick braucht Internet, um Trendvideos zu laden. Prüfe deine Verbindung und versuche es erneut.", "Erneut versuchen"],
+    it: ["Sei offline", "OutPick ha bisogno di internet per caricare i video di tendenza. Controlla la connessione e riprova.", "Riprova"],
+    pt: ["Sem conexão", "O OutPick precisa de internet para carregar os vídeos em alta. Verifique sua conexão e tente de novo.", "Tentar de novo"]
+  };
+  var saved = null;
+  try { saved = JSON.parse(localStorage.getItem("op.lang")); } catch (e) {}
+  var code = (saved || navigator.language || "ko").slice(0, 2);
+  var s = L[code];
+  if (s) { document.documentElement.lang = code; t.textContent = s[0]; b.textContent = s[1]; r.textContent = s[2]; }
+  r.onclick = function () {
+    if (window.OutPickNative && OutPickNative.reload) OutPickNative.reload();
+    else location.href = "https://fo3369-ux.github.io/outpick/";
+  };
+</script>
+</body>
+</html>

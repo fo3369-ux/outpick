@@ -4,3 +4,9 @@ api_key.txt
 data/
 web/data.js
 web/data/
+# 안드로이드: 빌드 결과물과 서명 키는 올리지 않아요
+*.jks
+*.keystore
+local.properties
+android/**/build/
+android/.gradle/

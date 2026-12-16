@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 앱 바탕색 (웹 화면의 밝은 모드 바탕과 같은 색) -->
+    <color name="op_bg">#ECEDEA</color>
+    <!-- 앱 아이콘 바탕 (초록 출구 표지판) -->
+    <color name="op_icon_bg">#00A65A</color>
+</resources>
