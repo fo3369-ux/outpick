@@ -543,44 +543,47 @@
       (off || state.length === "all" || v.bucket === state.length) &&
       ts.every((t) => v.text.includes(t)));
   }
-  // ---- 검색창 예시 단어: 지금 고른 지역·조건의 영상 제목에서 가장 많이 나오는 단어 ----
-  const STOP = new Set((
-    "the and for with you your from this that what how why who are was were have has had not but all can our out new one two "
-    + "its it's his her she him they them their about into over just more most best when will official video videos music "
-    + "full live trailer teaser episode part vs feat ft shorts short highlights highlight reaction review vlog ep hd 4k "
-    + "les des une pour dans avec sur est pas qui que aux par plus nous vous "
-    + "der die das und mit für von den dem ist nicht ein eine auf wie bei zum zur "
-    + "los las del con por para una que como más sus "
-    + "gli della delle con per una che non come più "
-    + "dos das com para uma que não como mais "
-    + "진짜 정말 너무 그냥 이제 오늘 지금 우리 이번 처음 하는 하고 해서 있는 없는 그리고 근데 다시 같은 이렇게 "
-    + "영상 공식 풀버전 하이라이트 예고 리뷰 브이로그 반응 레전드 최초 공개 결국 모든 가장 무조건 역대 "
-    + "이유 사람 생각 때문 시작 모음 정리 사실 하나 내가 우리가 그래서 결과 "
-    + "original song songs first time day year years world people life"
+  // ---- 검색창 예시 단어 ----
+  // 사람 이름, 욕설, 선정적·잔인한 말, 비하 표현이 예시로 뜨지 않도록, 미리 골라 둔 '주제 단어' 목록 안에서만 골라요.
+  // 지금 고른 지역·조건의 영상 제목에 가장 많이 나온 주제 단어가 예시가 돼요. (한 영상 안의 중복은 1번)
+  const TOPICS = new Set((
+    "먹방 요리 레시피 캠핑 차박 여행 낚시 등산 운동 헬스 다이어트 축구 야구 농구 배구 골프 테니스 탁구 볼링 당구 "
+    + "게임 노래 커버 라이브 댄스 드라마 영화 애니 웹툰 예능 코미디 개그 상황극 강아지 고양이 반려견 반려묘 동물 "
+    + "자동차 캠핑카 바이크 자전거 기차 비행기 과학 우주 역사 경제 주식 부동산 재테크 공부 영어 일본어 수학 면접 취업 "
+    + "직장인 육아 아기 가족 결혼 웨딩 인테리어 청소 살림 메이크업 패션 코디 헤어 언박싱 쇼핑 하울 시장 맛집 카페 디저트 "
+    + "커피 라면 치킨 피자 김밥 떡볶이 국밥 삼겹살 초밥 해산물 김치 국수 빵 크리스마스 겨울 바다 시골 콘서트 공연 뮤지컬 "
+    + "피아노 드럼 클래식 재즈 힙합 발라드 트로트 다큐 인터뷰 토크 실험 챌린지 꿀팁 레고 장난감 그림 만들기 목공 농사 텃밭 "
+    + "식물 정원 건강 수면 명상 요가 러닝 마라톤 수영 스키 서핑 바둑 체스 퀴즈 연말 새해 "
+    + "cooking recipe food camping travel fishing hiking workout fitness football soccer baseball basketball golf tennis "
+    + "gaming music song cover dance movie film anime cartoon comedy dog cat puppy kitten animal car truck motorcycle bike "
+    + "train plane science space history economy stock money study english math interview baby family wedding house cabin "
+    + "cleaning makeup fashion hair unboxing shopping market restaurant cafe dessert bread coffee pizza burger chicken steak "
+    + "sushi noodle christmas winter snow beach ocean mountain island village concert piano guitar drum jazz documentary "
+    + "podcast experiment challenge lego toy drawing art diy woodworking garden plant flower health sleep meditation yoga "
+    + "running marathon swimming skiing surfing chess quiz nature wildlife "
+    + "kochen rezept reise fußball weihnachten musik garten auto "
+    + "cuisine recette voyage noël musique jardin voiture "
+    + "cocina receta viaje fútbol navidad música coche "
+    + "cucina ricetta viaggio calcio natale musica "
+    + "receita viagem futebol natal culinária"
   ).split(" "));
-  const PARTICLE = /(으로|에서|에게|까지|부터|이랑|하고|의|은|는|이|가|을|를|에|와|과|도|로|랑|만)$/;
+  const KO_TOPICS = [...TOPICS].filter((w) => /[\uac00-\ud7a3]/.test(w));
   let wordCache = { key: "", word: "" };
   function topWord(videos, key) {
     if (wordCache.key === key) return wordCache.word;
     const df = new Map();
     for (const v of videos) {
-      const seenHere = new Set();
-      for (const raw of (v.title || "").toLowerCase().match(/[\p{L}\p{N}][\p{L}\p{N}'’-]*/gu) || []) {
-        const w = raw.replace(/['’-]+$/, "");
-        if (/^\p{N}+$/u.test(w) || STOP.has(w)) continue;
-        const hangul = /[\uac00-\ud7a3]/.test(w);
-        if (hangul ? w.length < 2 : w.length < 3) continue;
-        seenHere.add(w);
+      const found = new Set();
+      for (const t of (v.title || "").toLowerCase().match(/[\p{L}\p{N}]+/gu) || []) {
+        if (/[\uac00-\ud7a3]/.test(t)) {
+          for (const w of KO_TOPICS) if (t.includes(w)) found.add(w); // 캠핑장 → 캠핑, 먹방ASMR → 먹방
+        } else if (TOPICS.has(t)) found.add(t);
+        else if (t.endsWith("s") && TOPICS.has(t.slice(0, -1))) found.add(t.slice(0, -1)); // dogs → dog
       }
-      seenHere.forEach((w) => df.set(w, (df.get(w) || 0) + 1));
+      found.forEach((w) => df.set(w, (df.get(w) || 0) + 1));
     }
-    // "유재석의"처럼 조사가 붙은 말은, 조사 뺀 말이 따로 쓰였으면 그쪽으로 합쳐요
-    for (const [w, n] of [...df]) {
-      const base = w.replace(PARTICLE, "");
-      if (base !== w && base.length >= 2 && df.has(base)) { df.set(base, df.get(base) + n); df.delete(w); }
-    }
-    let best = "", bestN = 1;
-    for (const [w, n] of df) if (n > bestN || (n === bestN && best && w.length > best.length)) { best = w; bestN = n; }
+    let best = "", bestN = 0;
+    for (const [w, n] of df) if (n > bestN) { best = w; bestN = n; }
     wordCache = { key, word: best };
     return best;
   }
