@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>OutPick</title>
+<title>Feedgap</title>
 <style>
   :root { --bg: #ecedea; --hi: #fff; --lo: #cdd0ca; --ink: #2e3330; --muted: #5f6661; --mint: #a6edd3; --mint-ink: #1f5e4b; }
   @media (prefers-color-scheme: dark) { :root { --bg: #23282a; --hi: #2e3437; --lo: #171b1c; --ink: #e4e9e6; --muted: #a3aca7; --mint: #7fddbb; --mint-ink: #0e3a2d; } }
@@ -25,12 +25,12 @@
 </main>
 <script>
   var L = {
-    en: ["You're offline", "OutPick needs the internet to load trending videos. Check your connection and try again.", "Try again"],
-    es: ["Sin conexión", "OutPick necesita internet para cargar los vídeos en tendencia. Revisa tu conexión e inténtalo de nuevo.", "Reintentar"],
-    fr: ["Pas de connexion", "OutPick a besoin d'internet pour charger les vidéos tendance. Vérifiez votre connexion et réessayez.", "Réessayer"],
-    de: ["Keine Verbindung", "OutPick braucht Internet, um Trendvideos zu laden. Prüfe deine Verbindung und versuche es erneut.", "Erneut versuchen"],
-    it: ["Sei offline", "OutPick ha bisogno di internet per caricare i video di tendenza. Controlla la connessione e riprova.", "Riprova"],
-    pt: ["Sem conexão", "O OutPick precisa de internet para carregar os vídeos em alta. Verifique sua conexão e tente de novo.", "Tentar de novo"]
+    en: ["You're offline", "Feedgap needs the internet to load trending videos. Check your connection and try again.", "Try again"],
+    es: ["Sin conexión", "Feedgap necesita internet para cargar los vídeos en tendencia. Revisa tu conexión e inténtalo de nuevo.", "Reintentar"],
+    fr: ["Pas de connexion", "Feedgap a besoin d'internet pour charger les vidéos tendance. Vérifiez votre connexion et réessayez.", "Réessayer"],
+    de: ["Keine Verbindung", "Feedgap braucht Internet, um Trendvideos zu laden. Prüfe deine Verbindung und versuche es erneut.", "Erneut versuchen"],
+    it: ["Sei offline", "Feedgap ha bisogno di internet per caricare i video di tendenza. Controlla la connessione e riprova.", "Riprova"],
+    pt: ["Sem conexão", "O Feedgap precisa de internet para carregar os vídeos em alta. Verifique sua conexão e tente de novo.", "Tentar de novo"]
   };
   var saved = null;
   try { saved = JSON.parse(localStorage.getItem("op.lang")); } catch (e) {}

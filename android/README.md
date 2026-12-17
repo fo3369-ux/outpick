@@ -1,4 +1,4 @@
-# OutPick 안드로이드 앱 (Kotlin WebView)
+# Feedgap 안드로이드 앱 (Kotlin WebView)
 
 이 폴더에는 Android Studio 프로젝트에 넣을 파일만 들어 있어요. 빌드 설정(Gradle)과 서명 키는 PC의 Android Studio 프로젝트(`D:\AI-project\App\Outpick\android`)에 있고, 키는 저장소에 올리지 않아요.
 

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>OutPick · 내 알고리즘 밖의 인기 영상</title>
+<title>Feedgap · 내 알고리즘 밖의 인기 영상</title>
 <meta name="description" content="평소 피드에 안 뜨는 분야의 요즘 인기 유튜브 영상을 지역, 카테고리, 길이별로 골라 보세요.">
 <meta name="theme-color" content="#ecedea">
 <link rel="manifest" href="manifest.webmanifest">
@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="OutPick">
+<meta name="apple-mobile-web-app-title" content="Feedgap">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <script>
   // 화면이 그려지기 전에 다크 모드를 정해서 깜빡임을 막아요
@@ -305,10 +305,10 @@
 <header>
   <div class="wrap">
     <div class="bar">
-      <span class="sign" aria-label="OutPick">
+      <span class="sign" aria-label="Feedgap">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M14 4H6v16h8"/><path d="M11 12h10"/><path d="M17 8l4 4-4 4"/>
-        </svg><span class="word">OutPick</span>
+        </svg><span class="word">Feedgap</span>
       </span>
       <div class="tabs" role="tablist">
         <button class="tab" role="tab" data-tab="videos" data-i18n="tabVideos" aria-selected="true"></button>
@@ -833,7 +833,7 @@
   async function share(id) {
     const v = findVideo(id);
     const url = `https://www.youtube.com/watch?v=${id}`;
-    const title = v ? v.title : "OutPick";
+    const title = v ? v.title : "Feedgap";
     if (NATIVE && NATIVE.share) {
       try { NATIVE.share(title, `${title}\n${L.shareText}\n${url}`); return; } catch {}
     }
