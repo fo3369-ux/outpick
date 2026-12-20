@@ -416,10 +416,22 @@
   // 안드로이드 앱(WebView) 안에서 열렸을 때만 있는 연결 통로 (공유창, 상단·하단 바 색)
   const NATIVE = window.OutPickNative || null;
 
+  // ---- 데모 화면 (스토어 스크린샷용) ----
+  // 주소 끝 ?demo=1 → 켜기, ?demo=0 → 끄기. 앱 안에서는 '영상 N개' 글자를 7번 연속 누르면 켜고 꺼져요.
+  // 데모에서는 지어낸 영상·채널만 보이고, 찜·본 영상·설정은 실제 것과 따로 저장돼요.
+  try {
+    const dq = new URLSearchParams(location.search).get("demo");
+    if (dq === "1") localStorage.setItem("op.demo", "true");
+    else if (dq === "0") localStorage.removeItem("op.demo");
+  } catch {}
+  let DEMO = false;
+  try { DEMO = localStorage.getItem("op.demo") === "true"; } catch {}
+  const PFX = DEMO ? "opdemo." : "op.";
+
   // ---- 기기에 저장해 두는 값 (브라우저가 막으면 그냥 기억하지 않음) ----
   const store = {
-    get(k, d) { try { const v = localStorage.getItem("op." + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
-    set(k, v) { try { localStorage.setItem("op." + k, JSON.stringify(v)); } catch {} },
+    get(k, d) { try { const v = localStorage.getItem(PFX + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+    set(k, v) { try { localStorage.setItem(PFX + k, JSON.stringify(v)); } catch {} },
   };
 
   // ---- 언어 ----
@@ -490,7 +502,8 @@
   async function groupData(id) {
     window.OUTPICK_GROUPS = window.OUTPICK_GROUPS || {};
     if (!window.OUTPICK_GROUPS[id]) {
-      await loadScript(`data/${id}.js?v=${encodeURIComponent(IDX.collectedAtUtc)}`);
+      if (DEMO) window.OUTPICK_GROUPS[id] = window.FEEDGAP_DEMO.group(id, lang);
+      else await loadScript(`data/${id}.js?v=${encodeURIComponent(IDX.collectedAtUtc)}`);
       const g = window.OUTPICK_GROUPS[id];
       for (const v of g.videos) {
         v.g = id;
@@ -652,7 +665,7 @@
   }
   const isSaved = (id) => saved.some((s) => s.id === id);
   function videoRow(v, i) {
-    const url = `https://www.youtube.com/watch?v=${esc(v.id)}`;
+    const url = DEMO ? "#" : `https://www.youtube.com/watch?v=${esc(v.id)}`;
     const trend = v.trend == null ? "" : v.measured
       ? `<span class="gain" title="${esc(L.trendUp(num(v.trend)))}" aria-label="${esc(L.trendUp(num(v.trend)))}">+${esc(num(v.trend))}</span>`
       : `<span class="avg">${esc(L.trendAvg(num(v.trend)))}</span>`;
@@ -664,7 +677,7 @@
     return `<div class="row vrow${wasSeen ? " seen" : ""}" data-id="${esc(v.id)}">
       ${rankCell(v, i, state.tab !== "saved")}
       <a class="thumb" href="${url}" target="_blank" rel="noopener" data-open="${esc(v.id)}" tabindex="-1" aria-hidden="true">
-        <img loading="lazy" decoding="async" src="https://i.ytimg.com/vi/${esc(v.id)}/mqdefault.jpg" alt="" onerror="this.style.visibility='hidden'">
+        <img loading="lazy" decoding="async" src="${v.thumb ? esc(v.thumb) : `https://i.ytimg.com/vi/${esc(v.id)}/mqdefault.jpg`}" alt="" onerror="this.style.visibility='hidden'">
         <span class="dur">${dur(v.seconds)}</span>${wasSeen ? `<span class="seen-tag">${esc(L.watched)}</span>` : ""}
       </a>
       <div class="text">
@@ -680,7 +693,7 @@
     </div>`;
   }
   function channelRow(c, i) {
-    const url = `https://www.youtube.com/channel/${esc(c.id)}`;
+    const url = DEMO ? "#" : `https://www.youtube.com/channel/${esc(c.id)}`;
     const avatar = c.info.thumb
       ? `<img class="avatar" loading="lazy" src="${esc(c.info.thumb)}" alt="" onerror="this.style.visibility='hidden'">`
       : `<span class="avatar"></span>`;
@@ -822,7 +835,7 @@
       const v = findVideo(id);
       if (!v) return;
       saved.unshift({ id: v.id, title: v.title, channel: v.channel, channelId: v.channelId, seconds: v.seconds, views: v.views,
-        published: v.published, cat: v.cat, g: v.g, kw: v.kw || "", trend: null, savedAt: Date.now() });
+        published: v.published, cat: v.cat, g: v.g, kw: v.kw || "", trend: null, savedAt: Date.now(), ...(v.thumb ? { thumb: v.thumb } : {}) });
       saved = saved.slice(0, 500);
       toast(L.toastSaved);
     }
@@ -862,6 +875,18 @@
     if (sh) { e.preventDefault(); share(sh.dataset.share); return; }
     const o = e.target.closest("[data-open]");
     if (o) markSeen(o.dataset.open);
+    if (DEMO && e.target.closest("a")) e.preventDefault(); // 데모 영상은 유튜브에 없으니 열지 않아요
+  });
+  // '영상 N개' 글자를 7번 연속 누르면 데모 화면을 켜고 꺼요
+  let demoTaps = 0, demoTimer;
+  $("summary").addEventListener("click", (e) => {
+    if (!e.target.closest("strong")) return;
+    demoTaps++; clearTimeout(demoTimer); demoTimer = setTimeout(() => (demoTaps = 0), 1500);
+    if (demoTaps < 7) return;
+    demoTaps = 0;
+    try { if (DEMO) localStorage.removeItem("op.demo"); else localStorage.setItem("op.demo", "true"); } catch {}
+    toast(DEMO ? "Demo off" : "Demo on");
+    setTimeout(() => location.reload(), 600);
   });
 
   // ---- 화면 모드 (기기 설정 / 밝게 / 어둡게) ----
@@ -908,6 +933,7 @@
     const b = e.target.closest("[data-lang]");
     if (!b) return;
     lang = b.dataset.lang; L = I18N.STRINGS[lang]; store.set("lang", lang);
+    if (DEMO) { window.OUTPICK_GROUPS = {}; saved = window.FEEDGAP_DEMO.saved(state.group, lang); }
     setupFormats(); applyStatic(); drawLangList();
     if (IDX) render();
   });
@@ -949,7 +975,10 @@
   applyTheme();
   async function start() {
     try {
-      await loadScript(`data/index.js?t=${Date.now()}`);
+      if (DEMO) {
+        await loadScript("demo.js?v=1");
+        window.OUTPICK_INDEX = window.FEEDGAP_DEMO.index();
+      } else await loadScript(`data/index.js?t=${Date.now()}`);
       IDX = window.OUTPICK_INDEX;
       if (!IDX) throw new Error();
     } catch {
@@ -959,6 +988,7 @@
     if (state.cat !== "all" && !IDX.categories[state.cat]) state.cat = "all";
     if (!SORTS()[state.tab]) state.tab = "videos";
     if (!SORTS()[state.tab].some(([v]) => v === state.sort)) state.sort = SORTS()[state.tab][0][0];
+    if (DEMO) saved = window.FEEDGAP_DEMO.saved(state.group, lang);
     render();
   }
   start();
@@ -993,7 +1023,7 @@
     if (!$("viewLang").hidden) $("langBack").click(); else closeSheet();
     return true;
   };
-  if (!NATIVE && !standalone && !store.get("installDismissed", false)) {
+  if (!DEMO && !NATIVE && !standalone && !store.get("installDismissed", false)) {
     let deferred = null;
     window.addEventListener("beforeinstallprompt", (e) => {
       e.preventDefault();
