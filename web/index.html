@@ -266,6 +266,8 @@
   .sheet-label { font-size: 13px; color: var(--muted); margin-bottom: 10px; }
   .seg { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--well); border-radius: 18px; padding: 4px; gap: 4px; box-shadow: var(--in); }
   .seg button { border: 0; background: transparent; border-radius: 14px; height: 38px; cursor: pointer; font-weight: 500; color: var(--muted); font-size: 14px; }
+  /* 정해진 칸 안의 글자는 한 줄로 두고, 넘치면 JS(fitText)가 글씨를 줄여요 */
+  .seg button, .regions button { white-space: nowrap; overflow: hidden; padding: 0 6px; min-width: 0; }
   .seg button[aria-pressed="true"] { background: var(--mint); color: var(--mint-ink); font-weight: 700; box-shadow: 0 0 12px var(--mint-glow); }
   .menu-row {
     width: 100%; display: flex; align-items: center; gap: 12px; border: 0; background: var(--bg); cursor: pointer;
@@ -729,9 +731,25 @@
     const bar = document.querySelector(".bar");
     bar.classList.remove("compact");
     if (overflows(bar)) bar.classList.add("compact");
+    fitText();
+  }
+  // 칸 크기가 정해진 버튼(화면 모드, 지역)은 언어에 따라 글자가 길어지면 칸에 맞을 때까지 글씨를 줄여요 (원래 크기의 60%까지)
+  function fitText() {
+    document.querySelectorAll(".seg button, .regions button").forEach((el) => {
+      el.style.fontSize = "";
+      if (!el.clientWidth) return; // 화면에 안 보이는 버튼은 보일 때 다시 맞춰요
+      let size = parseFloat(getComputedStyle(el).fontSize);
+      const min = size * 0.6;
+      while (el.scrollWidth > el.clientWidth + 1 && size > min) {
+        size -= 0.5;
+        el.style.fontSize = size + "px";
+      }
+    });
   }
   let resizeTimer;
   window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(fitLayout, 150); });
+  // 웹 글꼴이 늦게 도착하면 글자 폭이 바뀌니 한 번 더 맞춰요
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fitLayout()).catch(() => {});
 
   function drawControls() {
     const sorts = SORTS();
@@ -762,6 +780,7 @@
       + parts.map((t, i) => (i === 0 ? `<span class="lead">${esc(t)}</span>` : esc(t))).join(" · ");
     $("picked").setAttribute("aria-label", `${L.pickedLabel}: ${(q ? `“${q}”, ` : "") + parts.join(", ")}. ${L.foldOpen}`);
     $("searchHint").hidden = searching();
+    fitText();
     const on = $("cats").querySelector('[aria-pressed="true"]');
     if (on) on.scrollIntoView({ block: "nearest", inline: "nearest" });
   }
@@ -899,6 +918,7 @@
     document.querySelector('meta[name="theme-color"]').setAttribute("content", dark ? "#23282a" : "#ecedea");
     if (NATIVE && NATIVE.setBars) { try { NATIVE.setBars(dark ? "#23282a" : "#ecedea", dark); } catch {} }
     $("themeSeg").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.theme === theme)));
+    fitText();
   }
   $("themeSeg").addEventListener("click", (e) => {
     const b = e.target.closest("button");
@@ -913,6 +933,7 @@
     lastFocus = document.activeElement;
     $("viewMain").hidden = false; $("viewLang").hidden = true;
     $("backdrop").hidden = false; $("sheet").hidden = false;
+    fitText();
     $("sheet").querySelector("[data-close]").focus();
   }
   function closeSheet() {
@@ -928,7 +949,7 @@
   $("sheet").addEventListener("click", (e) => { if (e.target.closest("[data-close]")) closeSheet(); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("sheet").hidden) closeSheet(); });
   $("openLang").onclick = () => { drawLangList(); $("viewMain").hidden = true; $("viewLang").hidden = false; $("langBack").focus(); };
-  $("langBack").onclick = () => { $("viewLang").hidden = true; $("viewMain").hidden = false; $("openLang").focus(); };
+  $("langBack").onclick = () => { $("viewLang").hidden = true; $("viewMain").hidden = false; fitText(); $("openLang").focus(); };
   $("langList").addEventListener("click", (e) => {
     const b = e.target.closest("[data-lang]");
     if (!b) return;
